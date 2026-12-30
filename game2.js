@@ -475,7 +475,8 @@ varying vec3 vGl;
 vec3 byZone(vec4 z,vec3 v,vec3 a,vec3 f,vec3 w,vec3 e){return mix(mix(mix(mix(v,a,z.x),f,z.y),w,z.z),e,z.w);}
 void main(){vec3 col,base;float al=1.;
  #ifdef FADE
- if(vW.y>uP.y+.55){vec2 d=(vS.xy/vS.w-uPn.xy)*vec2(uAsp,1.);float q=smoothstep(.62,.26,length(d-vec2(0.,.05)));if(vS.w<uPn.z-1.2)al*=1.-q*.84;d=(vS.xy/vS.w-uTn.xy)*vec2(uAsp,1.);q=smoothstep(.50,.22,length(d));if(vS.w<uTn.z-1.)al*=1.-q*.84;}
+ if(vW.y>uP.y+.55){vec2 d=(vS.xy/vS.w-uPn.xy)*vec2(uAsp,1.);float q=smoothstep(.62,.26,length(d-vec2(0.,.05)));if(vS.w<uPn.z-1.2)al*=1.-q*.84;d=(vS.xy/vS.w-uTn.xy)*vec2(uAsp,1.);q=smoothstep(.50,.22,length(d));if(vS.w<uTn.z-1.)al*=1.-q*.84;
+${self.__aa===false?`if(al<.99){vec2 b=mod(floor(gl_FragCoord.xy),4.),h=mod(b,2.),k=floor(b*.5);float t=(4.*mod(2.*h.x+3.*h.y,4.)+mod(2.*k.x+3.*k.y,4.)+.5)/16.;if((al-.17)/.83<t)discard;al=1.;}`:''}}
  #endif
  #ifdef GROUND
  vec4 t=texture2D(tG,GUV(vW.xz));col=t.rgb*(mix(uSh,uLi,t.a)+vA);
@@ -499,12 +500,12 @@ void main(){vec3 col,base;float al=1.;
  #endif
 vec2 bu=abs(N.y)>.62?vW.xz*.16:vec2(vW.x*.8+vW.z*.6,vW.y*1.3)*.15;
  #ifdef LEAF
- vec4 lf=texture2D(tL,vU);al*=clamp((lf.a-.45)/max(fwidth(lf.a),.02)+.5,0.,1.);if(al<.06)discard;base*=lf.r;N=normalize(vN);
+ vec4 lf=texture2D(tL,vU);al*=clamp((lf.a-.45)/max(fwidth(lf.a),.02)+.5,0.,1.);if(al<${self.__aa===false?'.5':'.06'})discard;base*=lf.r;N=normalize(vN);
  #endif
  #ifdef PACKT
  vec4 pk=texture2D(tA,vU);base=pk.rgb;
  #ifdef PLEAF
- al*=clamp((pk.a-.42)/max(fwidth(pk.a),.02)+.5,0.,1.);if(al<.06)discard;
+ al*=clamp((pk.a-.42)/max(fwidth(pk.a),.02)+.5,0.,1.);if(al<${self.__aa===false?'.5':'.06'})discard;
  #endif
  #ifdef R0
  {float t=smoothstep(.22,.80,dot(pk.rgb,vec3(.34,.56,.10)));base=t<.5?mix(R0,R1,t*2.):mix(R1,R2,t*2.-1.);}
