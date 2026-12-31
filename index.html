@@ -223,14 +223,20 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 <div id="load"><div id="lt_"><b>Край Ліхтарів</b><em>Запали світло там, де його погасили</em></div><p id="lp">Відчиняємо браму…</p><div id="lb"><i></i></div><p id="lh"></p><div id="pick"></div><button id="lsv">Перенести гру</button></div>
 </div>
 <script>/* завантаження, що не зависає: відсутнє не просимо, мовчазний запит пробуємо ще раз, а екран каже, на чому стоїмо */
-{const F=self.fetch.bind(self),W=self.__wait=new Map();self.fetch=async(u,o)=>{const n=String(u?.url||u);if(/\.fit\.gz$/.test(n))return new Response('',{status:404});if(o||!/^(game|pack|rigs|land)/.test(n))return F(u,o);W.set(n,1);
+{const F=self.fetch.bind(self),W=self.__wait=new Map();let modelCooldown=0;self.fetch=async(u,o)=>{const n=String(u?.url||u);if(!o&&/^[a-z]+\.fit\.gz$/.test(n)){
+  // Optional rigs: load for the current land, even in lite mode. A stalled transfer must not block every following rig.
+  if(self.__stockModels||Date.now()<modelCooldown)throw Error('optional model unavailable');
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+  try{const r=await F(u,{signal:c.signal});if(!r.ok)return r;const b=await r.arrayBuffer();return new Response(b,{status:r.status})}
+  catch(e){if(c.signal.aborted)modelCooldown=Date.now()+15000;throw e}finally{clearTimeout(t)}
+ }if(o||!/^(game|pack|rigs|land)/.test(n))return F(u,o);W.set(n,1);
  for(let i=0;;i++){const c=new AbortController(),t=setTimeout(()=>c.abort(),i?90000:40000);try{const r=await F(u,{signal:c.signal}),b=await r.arrayBuffer();clearTimeout(t);W.delete(n);return new Response(b,{status:r.status,headers:r.headers})}catch(e){clearTimeout(t);if(i>1)throw e}}};
 const I=HTMLImageElement.prototype,D=I.decode;I.decode=function(){const m=this;return new Promise((r,j)=>{let d=0;const k=()=>{if(!d){d=1;r()}},l=()=>setTimeout(k,1200);D.call(m).then(k,e=>{if(m.complete&&m.naturalWidth)k();else if(m.complete)j(e)});if(m.complete&&m.naturalWidth)l();else{m.addEventListener('load',l,{once:true});m.addEventListener('error',e=>{if(!d){d=1;j(Error('зображення'))}},{once:true})}})};
 {let ok=0;const q=setInterval(()=>{const l=document.getElementById('load');if(self.__g&&l&&(l.classList.contains('rdy')||l.classList.contains('off'))){if(++ok>7){self.__alive?.();clearInterval(q)}}else ok=0},2000)}let gl=0;document.addEventListener('webglcontextlost',()=>gl++,true);const t0=Date.now();setInterval(()=>{const L=document.getElementById('load'),h=document.getElementById('lh');if(!L||!h||L.classList.contains('rdy')||getComputedStyle(L).display==='none'||Date.now()-t0<25000)return;const e=self.__errs?.at(-1)?.t;h.textContent='Довго? '+(e?'Помилка: '+e:W.size?'Чекаю файл: '+[...W.keys()].join(', '):gl?'Відеокарта скинула гру, раз: '+gl+'. Закрий інші програми':'Файли є, телефон готує картинку')+' · '+Math.round((Date.now()-t0)/1000)+' с'},2000)}</script>
 <script type="importmap">{"imports":{"three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
-<script>{const A=document.getElementById('app'),H=A.innerHTML,T={};let n=0;const txt=w=>T[w]||(T[w]=fetch('game'+w+'.js?v=9').then(r=>{if(!r.ok)throw Error('не вдалося завантажити землю');return r.text()}));
+<script>{const A=document.getElementById('app'),H=A.innerHTML,T={};let n=0;const txt=w=>T[w]||(T[w]=fetch('game'+w+'.js?v=11').then(r=>{if(!r.ok)throw Error('не вдалося завантажити землю');return r.text()}));
 /* 3D вмикаємо першим, поки пам'ять вільна; не вийшло — пробуємо ще, простіше. Минулого разу не дійшли до кінця — легкий режим */
-const BK='kl-boot';try{const b=+localStorage.getItem(BK)||0;self.__lite=b>0||localStorage.getItem('kl-slow')==='1'||/[?&]l\b/.test(location.search);localStorage.setItem(BK,b+1)}catch{}
+const BK='kl-boot';try{const b=+localStorage.getItem(BK)||0;self.__stockModels=b>=2;self.__lite=b>0||localStorage.getItem('kl-slow')==='1'||/[?&]l\b/.test(location.search);localStorage.setItem(BK,b+1)}catch{}
 self.__alive=()=>{try{localStorage.setItem(BK,0)}catch{}};
 const fit=()=>{if(self.__g||!matchMedia('(pointer:coarse)').matches)return;const w=innerWidth,h=innerHeight,t=h>w;A.classList.toggle('turn',t);A.style.width=(t?h:w)+'px';A.style.height=(t?w:h)+'px';A.style.setProperty('--H',(t?w:h)+'px')};addEventListener('resize',fit);
 const gl3=async()=>{const c=document.getElementById('c');let why='';c.addEventListener('webglcontextcreationerror',e=>{why=e.statusMessage||why});const o={alpha:true,depth:true,stencil:false,premultipliedAlpha:true};

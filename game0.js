@@ -1376,6 +1376,25 @@ try{
  const oldGet=RIGS.get;RIGS.get=a=>a[3]===41?new tt[a[2]](buf.slice(4+sz+a[0],4+sz+a[0]+a[1]*tt[a[2]].BYTES_PER_ELEMENT)):oldGet(a);
  Object.assign(RIGS.H,head);sailorMaterial=mat({ACTOR:1,FOE:1},{uniforms:{...U,tS:{value:tex}}});sailorReady=true;
 }catch(e){console.warn('Sailor: stock fallback')}
+// Optional native Branna flock; stock geometry remains the load-error fallback.
+let brannaOK=false;
+try {
+ const resp=await fetch('sheep.fit.gz');if(!resp.ok)throw Error('sheep asset unavailable');
+ const buf=await new Response(resp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),size=new DataView(buf).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,size))),ty={u1:Uint8Array,u2:Uint16Array,i2:Int16Array,f4:Float32Array};
+ const valid=a=>a&&a[3]===49&&ty[a[2]]&&a[0]>=0&&a[1]>0&&4+size+a[0]+a[1]*ty[a[2]].BYTES_PER_ELEMENT<=buf.byteLength;
+ for(const n of ['sheepBranna','sheepHorns','sheepCollar']){const h=head[n];if(!h||h.n.length!==22||!['p','i','c','j','w','m'].every(k=>valid(h[k]))||!['Walk','Run','Death','Action','Greet','Idle'].every(k=>h.a[k]?.[1].every(t=>valid(t[2])&&valid(t[3]))))throw Error('Branna rig mismatch')}
+ const old=RIGS.get;RIGS.get=a=>a[3]===49?new ty[a[2]](buf.slice(4+size+a[0],4+size+a[0]+a[1]*ty[a[2]].BYTES_PER_ELEMENT)):old(a);
+ Object.assign(RIGS.H,head);brannaOK=true;
+}catch(e){console.warn('Branna: stock fallback')}
+let tarekOK=false,tarekMat=null;
+try{
+ const resp=await fetch('tarek.fit.gz');if(!resp.ok)throw Error();const buf=await new Response(resp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();if(buf.byteLength<16||buf.byteLength>8000000)throw Error();const sz=new DataView(buf).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,sz))),h=H.tarekV1,tt={u1:Uint8Array,u2:Uint16Array,i2:Int16Array,f4:Float32Array};
+ const ok=a=>a&&a[3]===36&&tt[a[2]]&&a[0]>=0&&a[1]>=0&&4+sz+a[0]+a[1]*tt[a[2]].BYTES_PER_ELEMENT<=buf.byteLength;
+ if(h.n.length!==53||![h.p,h.u,h.c,h.i,h.w,h.j,h.m].every(ok)||!['Walk','Idle','Run','Action','Death','Trade','CheckPouch'].every(k=>h.a[k]?.[0]>0&&h.a[k][1].every(q=>ok(q[2])&&ok(q[3])))||![H.tarekHat,H.tarekPouch,H.tarekScales].every(n=>n&&[n.i,n.c,n.p].every(ok)))throw Error();
+ const img=new Image();let stop;img.src='tarek.skin.webp';try{await Promise.race([img.decode(),new Promise((_,rej)=>{stop=setTimeout(()=>rej(Error('skin timeout')),4500)})])}finally{clearTimeout(stop)}const tex=new T.Texture(img);tex.flipY=false;tex.anisotropy=4;tex.needsUpdate=true;
+ const old=RIGS.get;RIGS.get=a=>a[3]===36?new tt[a[2]](buf.slice(4+sz+a[0],4+sz+a[0]+a[1]*tt[a[2]].BYTES_PER_ELEMENT)):old(a);Object.assign(RIGS.H,H);
+ tarekMat=mat({ACTOR:1,FOE:1},{uniforms:{...U,tS:{value:tex}}});tarekOK=true
+}catch(e){console.warn('Tarek: stock fallback')}
 const ALT={},ALTN={};const RAX=V(1,0,0),RAY=V(0,1,0),RAZ=V(0,0,1);
 /* геометрія: гранований меш для шейдера гри, рамка ребер, гладкий контур */
 function rigGeo(name){const c=RIGS.c;if(c[name])return c[name];const h=RIGS.H[name],{get,und}=RIGS,p=und(get(h.p),3),cl=und(get(h.c),3),ix=get(h.i),nv=p.length/3,n=ix.length,nt=n/3,s=h.s,P=new Float32Array(n*3),N=new Float32Array(n*3),E=new Float32Array(n*3).fill(9),FN_=new Float32Array(nt*3);
@@ -1711,9 +1730,26 @@ function sailorPose(f,t){
  if(name==='WorkRope'&&old!=='WorkRope')a.gripWait=.20;else a.gripWait=max(0,(a.gripWait||0)-dt);
  const rope=name==='WorkRope';r.show(rope&&old==='WorkRope'||a.age>.18?1:1-Math.exp(-dt*22));p.rope.visible=rope&&!a.gripWait;
 }
-const folkPose=(f,t)=>f.p.rig?.name==='sailorV1'?sailorPose(f,t):f.p.rig?.name==='fisherV1'?fisherPose(f,t):npcPose(f,t);
-const folk=NPC.map(([id,n,role,o,at,ry])=>{let[x,z]=typeof at==='string'?PLACE[at]:at;for(let k=0;k<50&&near_(x,z,.5).some(s=>hypot(x-s[0],z-s[1])<s[2]+.45);k++){x+=cos(k*2.4)*.15*Math.sqrt(k);z+=sin(k*2.4)*.15*Math.sqrt(k)}const nr=NRIG[id],p=sailorReady&&nr&&SAILOR_NPC_IDS.has(id)?sailorNpc(nr,id):fisherReady&&nr&&FISH_NPC_IDS.has(id)?fisherNpc(nr,id,x,z,ry):nr?(()=>{const r=mkRig(nr[0],nr[2],M.foe),g=new T.Group();g.add(r.mesh);const s=nr[1];g.scale.setScalar(s);scene.add(g);if(nr[3])for(const[n,b,of,ro,k]of nr[3]){const m=gearMesh(n,{br:1.15});m.position.set(...of);m.rotation.set(...ro);m.scale.setScalar(k||1);r.bones[r.id[b]].add(m)}return{g,ms:[r.mesh],s:s*(n==='Тіко'||id==='kid'?.62:.82),sc:s,rig:r}})():bakeMan(man(o));p.g.position.set(x,ground(x,z),z);p.g.rotation.y=ry;block(x,z,.35);return{id,n,role,p,x,z,r:ry}});
+// #36: Tarek's independent volumetric outfit, with detachable cap, pouch and merchant balance.
+function traderNpc(nr){
+ const r=mkRig('tarekV1',{br:.97},tarekMat),g=new T.Group(),sc=nr[1];g.add(r.mesh);g.scale.setScalar(sc);scene.add(g);
+ const hat=gearMesh('tarekHat',{br:1}),pouch=gearMesh('tarekPouch',{br:1}),scales=gearMesh('tarekScales',{br:1});r.bones[r.id.head].add(hat);r.bones[r.id['pouch.hip']].add(pouch);r.bones[r.id['weapon.R']].add(scales);
+ const restQ=new T.Quaternion().setFromRotationMatrix(r.mesh.skeleton.boneInverses[r.id['weapon.R']].clone().invert());
+ hat.visible=false;scales.visible=false;r.lay('Idle',0,1);r.show(1);return {g,ms:[r.mesh],s:sc*.82,sc,rig:r,traderProps:{hat,pouch,scales,restQ}};
+}
+function traderPose(f,t){
+ const n=sailorClock(f,t);if(!n)return;const r=f.p.rig,p=f.p.traderProps,{dt,d,talking}=n,a=f.traderAnim||(f.traderAnim={phase:0,age:0,clock:0,clip:'Idle'});a.clock+=dt;
+ const name=talking?'Trade':(f.sailorClock.duration>0||f.act>0)?'Greet':d>4.5&&a.clock%11>8.5?'CheckPouch':'Idle';const old=a.clip;if(old!==name){a.phase=0;a.age=0}a.clip=name;a.age+=dt;a.phase=(a.phase+dt)%r.clip[name].d;r.lay(name,a.phase,1);r.show(a.age>.18?1:1-Math.exp(-dt*22));
+ p.scales.visible=talking&&a.age>.23;
+ // Keep suspended trays vertical when the right hand moves; their grip anchor remains on the weapon bone.
+ if(p.scales.visible){const q1=new T.Quaternion(),q2=new T.Quaternion();p.scales.parent.getWorldQuaternion(q1);f.p.g.getWorldQuaternion(q2);p.scales.quaternion.copy(q1.invert().multiply(q2).multiply(p.restQ));}
+}
+const folkPose=(f,t)=>f.p.rig?.name==='tarekV1'?traderPose(f,t):f.p.rig?.name==='sailorV1'?sailorPose(f,t):f.p.rig?.name==='fisherV1'?fisherPose(f,t):npcPose(f,t);
+const folk=NPC.map(([id,n,role,o,at,ry])=>{let[x,z]=typeof at==='string'?PLACE[at]:at;for(let k=0;k<50&&near_(x,z,.5).some(s=>hypot(x-s[0],z-s[1])<s[2]+.45);k++){x+=cos(k*2.4)*.15*Math.sqrt(k);z+=sin(k*2.4)*.15*Math.sqrt(k)}const nr=NRIG[id],p=tarekOK&&id==='tarek'&&nr?traderNpc(nr):sailorReady&&nr&&SAILOR_NPC_IDS.has(id)?sailorNpc(nr,id):fisherReady&&nr&&FISH_NPC_IDS.has(id)?fisherNpc(nr,id,x,z,ry):nr?(()=>{const r=mkRig(nr[0],nr[2],M.foe),g=new T.Group();g.add(r.mesh);const s=nr[1];g.scale.setScalar(s);scene.add(g);if(nr[3])for(const[n,b,of,ro,k]of nr[3]){const m=gearMesh(n,{br:1.15});m.position.set(...of);m.rotation.set(...ro);m.scale.setScalar(k||1);r.bones[r.id[b]].add(m)}return{g,ms:[r.mesh],s:s*(n==='Тіко'||id==='kid'?.62:.82),sc:s,rig:r}})():bakeMan(man(o));p.g.position.set(x,ground(x,z),z);p.g.rotation.y=ry;block(x,z,.35);return{id,n,role,p,x,z,r:ry}});
 const FOLK=Object.fromEntries(folk.map(f=>[f.id,f]));
+// Longer stock portrait ray crossed the market stall; crop the merchant's actual face locally.
+if(tarekOK&&FOLK.tarek?.p?.rig?.name==='tarekV1'){const f=FOLK.tarek;f.pc=()=>{const a=f.p.g.rotation.y+.18,D=1.48,y=f.p.g.position.y+1.52*f.p.sc;return [f.x+sin(a)*D,y+.10,f.z+cos(a)*D,f.x,y-.015,f.z,36]}}
+
 /* ============ СЯЙВО: ореоли, іскри, пелюстки й сніг ============ */
 const ptMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{uT:U.uT,uH:{value:800}},
  vertexShader:`attribute vec3 aC;attribute vec4 aD;uniform float uT,uH;varying vec3 c;varying vec2 k;varying float r;void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=aD.x*uH/-v.z*(aD.z>.5?1.:.9+.1*sin(uT*4.+aD.y));c=aC;k=aD.zw;r=aD.y+uT*(aD.z>.5?1.3:0.);}`,
@@ -2272,7 +2308,12 @@ KIND.slag={...KIND.golem,m:null,n:'Шлаковик',hp:165,d:22,xp:40,mk:recol(
 const ZN_=[['burr','burr'],['pumpkin','burr'],['wolf','golem'],['ice','wolf'],['mara','burr'],0,['boar','wolf'],['ember','slag'],['crab','boar']],GUARD=['burr','pumpkin','golem','ice','mara'],GN=['Дід Реп’ях','Гарбузовий Пан','Старий Моховик','Кришталь','Біла Мара'];
 // контур для ворога: ті самі вершини, але зі згладженими нормалями, щоб обвід не рвався на гранях
 const outG=g=>{const p=g.attributes.position,n=g.attributes.normal,m=new Map(),K=i=>`${p.getX(i)*300|0},${p.getY(i)*300|0},${p.getZ(i)*300|0}`,o=new T.BufferGeometry(),N=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=K(i),v=m.get(k)||[0,0,0];v[0]+=n.getX(i);v[1]+=n.getY(i);v[2]+=n.getZ(i);m.set(k,v)}for(let i=0;i<p.count;i++){const v=m.get(K(i)),l=hypot(...v)||1;N.set([v[0]/l,v[1]/l,v[2]/l],i*3)}o.setAttribute('position',p);o.setAttribute('normal',new T.BufferAttribute(N,3));return o};
-const model=k=>{const D=KIND[k];if(D.rig){const r=mkRig(D.rig[0],D.rig[1],M.foe),g=new T.Group();g.add(r.mesh);rigOut(r,D.pal?OUT.npc:D.neu?OUT.neu:OUT.foe);if(D.gear)for(const[n,b,of=[0,0,0],ro=[0,0,0],k=1]of D.gear){const m=gearMesh(n,{br:1.1});m.position.set(...of);m.rotation.set(...ro);m.scale.setScalar(k);r.bones[r.id[b]].add(m)}scene.add(g);return{g,ms:[r.mesh],rig:r,pt:R(9)}}D.m=D.m||D.mk();const g=new T.Group(),o={g,ms:[]},mk=([geo,p])=>{const m=new T.Mesh(geo,M.actor);m.position.set(...p);m.castShadow=!phone;m.receiveShadow=true;if(k!=='pet'){m.material=M.foe;geo.og=geo.og||outG(geo);m.renderOrder=3;const q=new T.Mesh(geo.og,D.pal?OUT.npc:D.neu?OUT.neu:OUT.foe);q.renderOrder=2;m.add(q)}g.add(m);o.ms.push(m);m.userData.y=p[1];return m};for(const q in D.m)o[q]=Array.isArray(D.m[q][0])?D.m[q].map(mk):mk(D.m[q]);scene.add(g);return o};
+const model=k=>{const D=KIND[k];if(k==='sheep'&&brannaOK){
+ // Warm the original seed-dependent prototype once, just as stock does.
+ D.m=D.m||D.mk();const r=mkRig('sheepBranna',{br:1,lo:.98},M.foe),g=new T.Group();g.add(r.mesh);
+ const attach=(name)=>{const q=new T.SkinnedMesh(rigCol(rigGeo(name),{br:1,lo:.98}),M.foe);q.name=name;q.bind(r.mesh.skeleton,r.mesh.bindMatrix);q.frustumCulled=false;q.castShadow=!phone;q.receiveShadow=true;g.add(q);return q};
+ const horns=attach('sheepHorns'),collar=attach('sheepCollar');horns.visible=false;r.lay('Idle',0,1);r.show(1);scene.add(g);return{g,ms:[r.mesh,horns,collar],rig:r,horns,collar,pt:0}
+ }if(D.rig){const r=mkRig(D.rig[0],D.rig[1],M.foe),g=new T.Group();g.add(r.mesh);rigOut(r,D.pal?OUT.npc:D.neu?OUT.neu:OUT.foe);if(D.gear)for(const[n,b,of=[0,0,0],ro=[0,0,0],k=1]of D.gear){const m=gearMesh(n,{br:1.1});m.position.set(...of);m.rotation.set(...ro);m.scale.setScalar(k);r.bones[r.id[b]].add(m)}scene.add(g);return{g,ms:[r.mesh],rig:r,pt:R(9)}}D.m=D.m||D.mk();const g=new T.Group(),o={g,ms:[]},mk=([geo,p])=>{const m=new T.Mesh(geo,M.actor);m.position.set(...p);m.castShadow=!phone;m.receiveShadow=true;if(k!=='pet'){m.material=M.foe;geo.og=geo.og||outG(geo);m.renderOrder=3;const q=new T.Mesh(geo.og,D.pal?OUT.npc:D.neu?OUT.neu:OUT.foe);q.renderOrder=2;m.add(q)}g.add(m);o.ms.push(m);m.userData.y=p[1];return m};for(const q in D.m)o[q]=Array.isArray(D.m[q][0])?D.m[q].map(mk):mk(D.m[q]);scene.add(g);return o};
 const landAt=(x,z)=>{if(x<CX0)return z>39?9:5;const g=rgn(x,z);if(g)return g;const w=zoneW(x,z);return w[3]>.5?4:w[2]>.5?3:w[1]>.5?2:w[0]>.5?1:0};
 const en=[],SPAWN=[];let bossE=null;
 const okAt=(x,z,r=.5)=>walk(x,z)&&!near_(x,z,r).some(s=>hypot(x-s[0],z-s[1])<s[2]+r);
@@ -2822,6 +2863,9 @@ function foeStep(e,dt,d,dp){const r=rol_(e);
  return null}
 
 function enemy(e,dt){const D=e.D;e.y=ground(e.x,e.z);if(e.boss&&e.bf===undefined)e.bf=BF[e.n]||0;if(e.fin){e.run=null;e.hid=0}
+ if(e.dead&&e.m.rig?.name==='sheepBranna'){
+  // Use the original sheep's removal clock; animation changes no collision or rewards.
+  const r=e.m.rig,g=e.m.g;if(!e.syn){r.sync();e.syn=1;g.rotation.x=g.rotation.z=0}e.dead+=dt*3.2;g.scale.setScalar(e.s);r.lay('Death',min(1,e.dead)*r.clip.Death.d,1);r.show(1);g.position.y=e.y;if(e.dead>=1){scene.remove(g);e.gone=1}return}
  if(e.dead&&e.m.rig?.clip.Death){if(!e.syn){e.syn=1;e.m.rig.sync();e.m.g.scale.setScalar(e.s);e.m.g.rotation.x=0}e.dead+=dt*.85;const r=e.m.rig,c=r.clip.Death,q=e.dead;r.lay('Death',min(.999,.2+q/.72)*c.d,ss(0,.10,q));r.show(1-Math.exp(-dt*26));e.m.g.position.y=ground(e.x,e.z)-ss(.7,1,q)*.9*e.s;if(q>=1){scene.remove(e.m.g);e.gone=1}return}if(e.dead&&e.D.hum&&humanDie(e,dt))return;if(e.dead){e.dead+=dt*3.2;const k=max(0,1-e.dead);e.m.g.scale.set(e.s*(1+e.dead*.4),e.s*k,e.s*(1+e.dead*.4));if(k<=0){scene.remove(e.m.g);e.gone=1}return}
  e.hit-=dt;e.fz-=dt;e.stun-=dt;e.taunt-=dt;look_(e.m,e.hit>0?'hitW':e.fz>0?'hitI':'foe');
  const T_=e.taunt>0&&cls==='hunter'?pet:P,d=dist(e,T_),dp=dist(e,P),dh=hypot(e.x-e.hx,e.z-e.hz);let mv=0,wu=0;if(e.bf&&!e.fin)bossMood(e,dp);
@@ -2851,7 +2895,15 @@ function enemy(e,dt){const D=e.D;e.y=ground(e.x,e.z);if(e.boss&&e.bf===undefined
  if(e.m.rig){beast(e,dt,mv,wu,lu);return}if(e.m.legs)e.m.legs.forEach((q,i)=>q.rotation.x=sin(f*1.4+(i===0||i===3?0:PI))*.7*mv);if(e.m.arms)e.m.arms.forEach((q,i)=>{q.rotation.x=wu?-2.3*wu:lu*1.5+sin(f*1.4+i*PI)*.35*mv-(D.shot?.4+.1*sin(time*3+i):0)});if(e.m.tail)e.m.tail.rotation.x=sin(f)*.2;if(e.m.head)e.m.head.rotation.x=D.neu&&!mv?ss(.1,.6,sin(time*.4+e.hx))*1.5:wu*.3;if(e.k==='ice')e.m.body.rotation.y=sin(time*.8)*.3}
 
 // звірі зі скелетом: крок, замах головою, удар; олень щипає траву
-function beast(e,dt,mv,wu,lu){if(e.D.hum)return human(e,dt,mv,wu,lu);if(e.fz>0){if(e.bb){e.bb.ox=e.x;e.bb.oz=e.z}return}beastBody(e,dt,mv,wu,lu,e.D)}
+function brannaPose(e,dt,mv){
+ if(e.fz>0)return;const r=e.m.rig,g=e.m.g,a=e.brannaAnim||(e.brannaAnim={clip:'Idle',phase:0,still:0,blend:.2,greet:0,follow:false});
+ if(e.follow&&!a.follow)a.greet=1.25;a.follow=!!e.follow;
+ a.still=mv>.05?0:a.still+dt;let n=mv>.70?'Run':mv>.05?'Walk':a.still%12>6.0&&a.still%12<9.6?'Action':'Idle';
+ if(a.greet>0&&!mv){n='Greet';a.greet-=dt}else if(mv)a.greet=0;
+ if(a.clip!==n){a.clip=n;a.phase=0;a.blend=0}a.phase=(a.phase+dt)%r.clip[n].d;a.blend+=dt;
+ g.rotation.x=g.rotation.z=0;g.scale.setScalar(e.s);r.lay(n,a.phase,1);r.show(a.blend>.18?1:1-Math.exp(-dt*20))
+}
+function beast(e,dt,mv,wu,lu){if(e.m.rig?.name==='sheepBranna')return brannaPose(e,dt,mv);if(e.D.hum)return human(e,dt,mv,wu,lu);if(e.fz>0){if(e.bb){e.bb.ox=e.x;e.bb.oz=e.z}return}beastBody(e,dt,mv,wu,lu,e.D)}
 function petStep(dt){const p=pet;p.cd-=dt;let mv=0;
  if(p.leap>0&&alive(p.tg)){p.leap+=dt*2.9;const k=min(1,p.leap);p.x=mix(p.lx,p.tg.x,k);p.z=mix(p.lz,p.tg.z,k);p.hop=sin(k*PI)*1.9;turnTo(p,p.tg.x,p.tg.z,.5);if(k>=1){p.leap=0;p.hop=0;wave(p.x,p.z,2.6,.4,'#ffd968');for(let i=0;i<9;i++){const a=i/9*PI*2;puff(p.x,ground(p.x,p.z)+.3,p.z,cos(a)*3,R(1,2),sin(a)*3,R(.16,.3),.4,'#ffe2a0')}for(const e of en)if(!e.dead&&hypot(e.x-p.x,e.z-p.z)<2.4+e.r){e.stun=e.boss?.4:1.4;e.taunt=4;hurtE(e,P.dm*1.7*P.pet*(p.fz>0?1.8:1),'#ffc78a',3,e.x-p.x,e.z-p.z)}if(tl('p4')){rift(p.x,p.z,2,3);areas.push({k:'lava',x:p.x,z:p.z,r:2,t:2.6,tk:.5,d:P.dm*.3*P.pet});sfx('ignite',{x:p.x,z:p.z,v:.7})}else quake(p.x,p.z,1.5);shake=max(shake,.13);sfx('crit',{x:p.x,z:p.z});p.x+=R(-.6,.6);p.z+=.7;p.cd=.6}}
  else{p.leap=0;p.hop=max(0,p.hop-dt*6);if(!alive(p.tg)||dist(p.tg,P)>13){p.tg=alive(tgt)&&tgt.st!=='idle'?tgt:null;if(!p.tg)for(const e of en)if(!e.dead&&(e.st==='chase'||e.st==='wind')&&dist(e,P)<9){p.tg=e;break}}
@@ -2905,7 +2957,7 @@ function reel(){const f=fishing;fishing=null;if(!f.w){toast('Зарано');retu
 KIND.sheep={n:'Вівця Бранни',neu:1,pal:1,hp:30,d:0,v:3.4,r:.55,rng:0,wu:1,xp:0,y:1.2,mk:()=>({body:[part(c=>{c.add(ICO(.42,1),'#efe6d2',{...FA,p:[0,0,0],s:[.95,.88,1.3],lo:.7});for(let i=0;i<26;i++){const u=1-2*(i+.5)/26,a=i*2.4,q=Math.sqrt(1-u*u),d=V(q*cos(a)*.38,u*.34,q*sin(a)*.52);lock(c,pick(['#f7f0e0','#e6dcc4','#d9cdb2']),d.toArray(),[d.x*1.32,d.y*1.3,d.z*1.25],.13)}}),[0,.72,0]],head:[part(c=>{loft(c,'#4a3f44',[[-.16,.11,.12,0,.06],[.04,.13,.14],[.22,.07,.08,0,.03]],7,{r:[PI/2,0,0],p:[0,.08,.08]});for(const s of[-1,1]){lock(c,'#4a3f44',[s*.09,.15,.02],[s*.30,.08,-.02],.05);slit(c,s*.075,.13,.2,s,'#f2e6b0',.02)}for(let i=0;i<5;i++)lock(c,'#f7f0e0',[(i-2)*.05,.16,.02],[(i-2)*.07,.30,.06],.07)}),[0,.86,.5]],legs:[[-.18,.28],[.18,.28],[-.18,-.3],[.18,-.3]].map(([a,b])=>[part(c=>loft(c,'#4a3f44',[[-.42,.05,.06],[.05,.07,.08]],5)),[a,.42,b]])})};
 PLACE.penG=[PLACE.pen[0]+2.9,PLACE.pen[1]-4.4];for(let r=0;r<3&&!okAt(PLACE.penG[0],PLACE.penG[1],.4);r+=.4)for(let a=0;a<8;a++){const x=PLACE.pen[0]+2.4+cos(a*.8)*r,z=PLACE.pen[1]-4+sin(a*.8)*r;if(okAt(x,z,.4)&&hypot(x-PLACE.pen[0],z-PLACE.pen[1])>4.3){PLACE.penG=[x,z];break}}
 let flock=[];const SHEEP=wild(0,3,16,6,(x,z)=>hypot(x-PLACE.pen[0],z-PLACE.pen[1])>18&&hypot(x-PLACE.pen[0],z-PLACE.pen[1])<44&&hypot(x,z-4)>14&&z>-6);
-function flockUp(){flock.forEach(e=>{e.gone=1;e.dead=1;scene.remove(e.m.g)});flock=[];const inp=(i)=>[PLACE.pen[0]-1.4+i*1.4,PLACE.pen[1]+.6+(i%2)];const home=qDone('sheep');SHEEP.forEach((p,i)=>{const q=home||S.shp?.[i]?inp(i):p,e=spawn('sheep',q[0],q[1],0);e.i=i;e.inPen=!!(home||S.shp?.[i]);flock.push(e)})}
+function flockUp(){flock.forEach(e=>{e.gone=1;e.dead=1;scene.remove(e.m.g)});flock=[];const inp=(i)=>[PLACE.pen[0]-1.4+i*1.4,PLACE.pen[1]+.6+(i%2)];const home=qDone('sheep');SHEEP.forEach((p,i)=>{const q=home||S.shp?.[i]?inp(i):p,e=spawn('sheep',q[0],q[1],0);e.i=i;if(e.m.horns)e.m.horns.visible=i===0;e.inPen=!!(home||S.shp?.[i]);flock.push(e)})}
 IO.push({k:'sheep',dyn:()=>flock.find(e=>!e.inPen&&!e.follow&&dist(e,P)<2.6),label:'Покликати вівцю',r:2.6,act:q=>{q.follow=1;q.tr=[];q.ord=flock.filter(e=>e.follow).length;sfx('sheep');for(let k=0;k<5;k++)spark(q.x,ground(q.x,q.z)+1.2,q.z,R(-1,1),R(1,2),R(-1,1),.3,.7,[1,.9,.6]);const n=flock.filter(e=>!e.inPen&&!e.follow).length;toast(n?`Вівця йде за тобою. Лишилося покликати: ${n}.`:'Усі йдуть за тобою. Веди до загороди.','sheep')},when:()=>qAt('sheep',0)});
 /* розмови */
 for(const f of folk)io('talk',f.x,f.z,'Поговорити: '+f.n,()=>talk(f),{r:2.7,f,pr:1});

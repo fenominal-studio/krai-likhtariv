@@ -1523,6 +1523,33 @@ try{
  const old=RIGS.get,ty={u1:Uint8Array,u2:Uint16Array,i2:Int16Array,f4:Float32Array};RIGS.get=a=>a[3]===62?new ty[a[2]](buf.slice(4+sz+a[0],4+sz+a[0]+a[1]*ty[a[2]].BYTES_PER_ELEMENT)):old(a);
  RIGS.H.iceBeastV1=h;iceBeastReady=true;
 }catch(e){console.warn('Ice beast: stock fallback')}
+// Original #19 Liana: optional asset, inherits the shared bounded loader from index.html.
+let vineFitOK=false;
+try{
+ const rr=await fetch('vine.fit.gz');if(!rr.ok)throw Error('vine asset unavailable');
+ const bb=await new Response(rr.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),sz=new DataView(bb).getUint32(0,true),hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(bb,4,sz))),h=hdr.vineV1,types={u1:Uint8Array,u2:Uint16Array,i2:Int16Array,f4:Float32Array};
+ const good=a=>a&&a[3]===19&&types[a[2]]&&Number.isInteger(a[0])&&Number.isInteger(a[1])&&a[0]>=0&&a[1]>0&&4+sz+a[0]+a[1]*types[a[2]].BYTES_PER_ELEMENT<=bb.byteLength;
+ if(!h||h.n.length!==36||h.b.length!==36||h.t.length!==36||h.a.Attack[0]<=h.impact||!['p','c','i','j','w','m'].every(k=>good(h[k]))||!['Idle','Walk','Run','Attack','Hit','Death'].every(k=>h.a[k]?.[0]>0&&h.a[k][1].every(t=>good(t[2])&&good(t[3]))))throw Error('vine rig mismatch');
+ const old=RIGS.get;RIGS.get=a=>a[3]===19?new types[a[2]](bb.slice(4+sz+a[0],4+sz+a[0]+a[1]*types[a[2]].BYTES_PER_ELEMENT)):old(a);RIGS.H.vineV1=h;vineFitOK=true;
+}catch(e){console.warn('Liana: stock fallback')}
+let adelinOK=false,adelinMat=null;
+try{
+ const resp=await fetch('adelin.fit.gz');if(!resp.ok)throw Error();const buf=await new Response(resp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), sz=new DataView(buf).getUint32(0,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,sz))),h=H.adelinV2,tt={u1:Uint8Array,u2:Uint16Array,i2:Int16Array,f4:Float32Array};
+ const ok=a=>a&&a[3]===37&&tt[a[2]]&&a[0]>=0&&a[1]>=0&&4+sz+a[0]+a[1]*tt[a[2]].BYTES_PER_ELEMENT<=buf.byteLength;
+ if(h.n.length!==53||![h.p,h.u,h.c,h.i,h.w,h.j,h.m].every(ok)||!['Walk','Idle','Run','Action','Death','Audience'].every(k=>h.a[k]?.[0]>0&&h.a[k][1].every(q=>ok(q[2])&&ok(q[3])))||![H.adelinCrown,H.adelinClasp].every(n=>n&&[n.i,n.c,n.p].every(ok)))throw Error();
+ const img=new Image();let stop;img.src='adelin.skin.webp';try{await Promise.race([img.decode(),new Promise((_,rej)=>{stop=setTimeout(()=>rej(Error('skin timeout')),4500)})])}finally{clearTimeout(stop)}const tex=new T.Texture(img);tex.flipY=false;tex.anisotropy=4;tex.needsUpdate=true;
+ const old=RIGS.get;RIGS.get=a=>a[3]===37?new tt[a[2]](buf.slice(4+sz+a[0],4+sz+a[0]+a[1]*tt[a[2]].BYTES_PER_ELEMENT)):old(a);Object.assign(RIGS.H,H);
+ adelinMat=mat({ACTOR:1,FOE:1},{uniforms:{...U,tS:{value:tex}}});adelinOK=true
+}catch(e){console.warn('Adelin: stock fallback')}
+let zaraOK=false,zaraMat=null;
+try{
+ const resp=await fetch('zara.fit.gz');if(!resp.ok)throw Error();const buf=await new Response(resp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();if(buf.byteLength<16||buf.byteLength>8000000)throw Error();const sz=new DataView(buf).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,sz))),h=H.zaraV1,tt={u1:Uint8Array,u2:Uint16Array,i2:Int16Array,f4:Float32Array};
+ const ok=a=>a&&a[3]===32&&tt[a[2]]&&a[0]>=0&&a[1]>=0&&4+sz+a[0]+a[1]*tt[a[2]].BYTES_PER_ELEMENT<=buf.byteLength;
+ if(h.n.length!==53||![h.p,h.u,h.c,h.i,h.w,h.j,h.m].every(ok)||!['Walk','Idle','Run','Action','Death','Trade','SortSpices'].every(k=>h.a[k]?.[0]>0&&h.a[k][1].every(q=>ok(q[2])&&ok(q[3])))||![H.zaraScarf,H.zaraEarR,H.zaraEarL,H.zaraBracelet,H.zaraBasket].every(n=>n&&[n.i,n.c,n.p].every(ok)))throw Error();
+ const img=new Image();let stop;img.src='zara.skin.webp';try{await Promise.race([img.decode(),new Promise((_,rej)=>{stop=setTimeout(()=>rej(Error('skin timeout')),4500)})])}finally{clearTimeout(stop)}const tex=new T.Texture(img);tex.flipY=false;tex.anisotropy=4;tex.needsUpdate=true;
+ const old=RIGS.get;RIGS.get=a=>a[3]===32?new tt[a[2]](buf.slice(4+sz+a[0],4+sz+a[0]+a[1]*tt[a[2]].BYTES_PER_ELEMENT)):old(a);Object.assign(RIGS.H,H);
+ zaraMat=mat({ACTOR:1,FOE:1},{uniforms:{...U,tS:{value:tex}}});zaraOK=true
+}catch(e){console.warn('Zara: stock fallback')}
 const ALT={},ALTN={};const RAX=V(1,0,0),RAY=V(0,1,0),RAZ=V(0,0,1);
 /* геометрія: гранований меш для шейдера гри, рамка ребер, гладкий контур */
 function rigGeo(name){const c=RIGS.c;if(c[name])return c[name];const h=RIGS.H[name],{get,und}=RIGS,p=und(get(h.p),3),cl=und(get(h.c),3),ix=get(h.i),nv=p.length/3,n=ix.length,nt=n/3,s=h.s,P=new Float32Array(n*3),N=new Float32Array(n*3),E=new Float32Array(n*3).fill(9),FN_=new Float32Array(nt*3);
@@ -1910,9 +1937,35 @@ function minerPose(f,t){
  const name=talking||f.act>0||f.minerClock.duration>0?'Interact':'Idle',old=a.clip;if(old!==name){a.phase=0;a.age=0}else a.age+=dt;a.clip=name;a.phase=(a.phase+dt)%r.clip[name].d;a.t=a.phase;r.lay(name,a.t,1);
  r.show(a.age>.18?1:1-Math.exp(-dt*22));
 }
-const folkPose=(f,t)=>f.p.rig?.name==='minerV1'?minerPose(f,t):f.p.rig?.name==='scholarV1'?scholarPose(f,t):f.p.rig?.name==='sailorV1'?sailorPose(f,t):f.p.rig?.name==='fisherV1'?fisherPose(f,t):npcPose(f,t);
-const folk=NPC.map(([id,n,role,o,at,ry])=>{let[x,z]=typeof at==='string'?PLACE[at]:at;for(let k=0;k<50&&near_(x,z,.5).some(s=>hypot(x-s[0],z-s[1])<s[2]+.45);k++){x+=cos(k*2.4)*.15*Math.sqrt(k);z+=sin(k*2.4)*.15*Math.sqrt(k)}const nr=NRIG[id],p=minerReady&&nr&&MINER_NPC_IDS.has(id)?minerNpc(nr,id):scholarReady&&nr&&SCHOLAR_NPC_IDS.has(id)?scholarNpc(nr,id):sailorReady&&nr&&SAILOR_NPC_IDS.has(id)?sailorNpc(nr,id):fisherReady&&nr&&FISH_NPC_IDS.has(id)?fisherNpc(nr,id,x,z,ry):nr?(()=>{const r=mkRig(nr[0],nr[2],M.foe),g=new T.Group();g.add(r.mesh);const s=nr[1];g.scale.setScalar(s);scene.add(g);if(nr[3])for(const[n,b,of,ro,k]of nr[3]){const m=gearMesh(n,{br:1.15});m.position.set(...of);m.rotation.set(...ro);m.scale.setScalar(k||1);r.bones[r.id[b]].add(m)}return{g,ms:[r.mesh],s:s*(id==='tamm'||id==='vita'?.62:.82),sc:s,rig:r}})():bakeMan(man(o));p.g.position.set(x,ground(x,z),z);p.g.rotation.y=ry;block(x,z,.35);return{id,n,role,p,x,z,r:ry}});
+function rulerNpc(nr){
+ const r=mkRig('adelinV2',{br:.97},adelinMat),g=new T.Group(),sc=nr[1];g.add(r.mesh);g.scale.setScalar(sc);scene.add(g);
+ const crown=gearMesh('adelinCrown',{br:1}),clasp=gearMesh('adelinClasp',{br:1});r.bones[r.id.head].add(crown);r.bones[r.id.chest].add(clasp);
+ // His figure on sheet 37 is bareheaded; he wears the detachable coronet for his formal audience.
+ crown.visible=false;r.lay('Idle',0,1);r.show(1);return {g,ms:[r.mesh],s:sc*.82,sc,rig:r,rulerProps:{crown,clasp}};
+}
+function rulerPose(f,t){
+ const n=scholarClock(f,t);if(!n)return;const r=f.p.rig,a=f.rulerAnim||(f.rulerAnim={phase:0,age:0,clip:'Idle'}),{dt,talking}=n;
+ const name=talking?'Audience':(f.scholarClock.duration>0||f.act>0)?'Greet':'Idle';if(a.clip!==name){a.phase=0;a.age=0}a.clip=name;a.age+=dt;a.phase=(a.phase+dt)%r.clip[name].d;r.lay(name,a.phase,1);r.show(a.age>.18?1:1-Math.exp(-dt*22));f.p.rulerProps.crown.visible=talking;
+}
+// #32: original W1 spice merchant, independent woven shawl/dress and accessories.
+function zaraNpc(nr){
+ const r=mkRig('zaraV1',{br:.94},zaraMat),g=new T.Group(),sc=nr[1];g.add(r.mesh);g.scale.setScalar(sc);scene.add(g);
+ const scarf=gearMesh('zaraScarf',{br:.96}),earR=gearMesh('zaraEarR',{br:1}),earL=gearMesh('zaraEarL',{br:1}),bracelet=gearMesh('zaraBracelet',{br:1}),basket=gearMesh('zaraBasket',{br:.96});
+ for(const m of [scarf,earR,earL])r.bones[r.id.head].add(m);r.bones[r.id['hand.R']].add(bracelet);r.bones[r.id['weapon.L']].add(basket);
+ const restQ=new T.Quaternion().setFromRotationMatrix(r.mesh.skeleton.boneInverses[r.id['weapon.L']].clone().invert());
+ scarf.visible=false;basket.visible=false;r.lay('Idle',0,1);r.show(1);return {g,ms:[r.mesh],s:sc*.82,sc,rig:r,zaraProps:{scarf,earR,earL,bracelet,basket,restQ}};
+}
+function zaraPose(f,t){
+ const n=scholarClock(f,t);if(!n)return;const r=f.p.rig,p=f.p.zaraProps,{dt,d,talking,greeting}=n,a=f.zaraAnim||(f.zaraAnim={phase:0,age:0,clock:0,clip:'Idle'});a.clock+=dt;
+ const work=d>3.2&&a.clock%12>7.8,name=talking?'Trade':(greeting||f.act>0)?'Greet':work?'SortSpices':'Idle',old=a.clip;if(old!==name){a.phase=0;a.age=0}a.clip=name;a.age+=dt;a.phase=(a.phase+dt)%r.clip[name].d;r.lay(name,a.phase,1);r.show(a.age>.18?1:1-Math.exp(-dt*22));p.basket.visible=name==='SortSpices'&&a.age>.22;
+ if(p.basket.visible){const q1=new T.Quaternion(),q2=new T.Quaternion();p.basket.parent.getWorldQuaternion(q1);f.p.g.getWorldQuaternion(q2);p.basket.quaternion.copy(q1.invert().multiply(q2).multiply(p.restQ));}
+}
+const folkPose=(f,t)=>f.p.rig?.name==='zaraV1'?zaraPose(f,t):f.p.rig?.name==='adelinV2'?rulerPose(f,t):f.p.rig?.name==='minerV1'?minerPose(f,t):f.p.rig?.name==='scholarV1'?scholarPose(f,t):f.p.rig?.name==='sailorV1'?sailorPose(f,t):f.p.rig?.name==='fisherV1'?fisherPose(f,t):npcPose(f,t);
+const folk=NPC.map(([id,n,role,o,at,ry])=>{let[x,z]=typeof at==='string'?PLACE[at]:at;for(let k=0;k<50&&near_(x,z,.5).some(s=>hypot(x-s[0],z-s[1])<s[2]+.45);k++){x+=cos(k*2.4)*.15*Math.sqrt(k);z+=sin(k*2.4)*.15*Math.sqrt(k)}const nr=NRIG[id],p=zaraOK&&id==='zara'&&nr?zaraNpc(nr):adelinOK&&id==='adelin'&&nr?rulerNpc(nr):minerReady&&nr&&MINER_NPC_IDS.has(id)?minerNpc(nr,id):scholarReady&&nr&&SCHOLAR_NPC_IDS.has(id)?scholarNpc(nr,id):sailorReady&&nr&&SAILOR_NPC_IDS.has(id)?sailorNpc(nr,id):fisherReady&&nr&&FISH_NPC_IDS.has(id)?fisherNpc(nr,id,x,z,ry):nr?(()=>{const r=mkRig(nr[0],nr[2],M.foe),g=new T.Group();g.add(r.mesh);const s=nr[1];g.scale.setScalar(s);scene.add(g);if(nr[3])for(const[n,b,of,ro,k]of nr[3]){const m=gearMesh(n,{br:1.15});m.position.set(...of);m.rotation.set(...ro);m.scale.setScalar(k||1);r.bones[r.id[b]].add(m)}return{g,ms:[r.mesh],s:s*(id==='tamm'||id==='vita'?.62:.82),sc:s,rig:r}})():bakeMan(man(o));p.g.position.set(x,ground(x,z),z);p.g.rotation.y=ry;block(x,z,.35);return{id,n,role,p,x,z,r:ry}});
 const FOLK=Object.fromEntries(folk.map(f=>[f.id,f]));
+// Local portrait only: no global dialogue camera modification.
+if(zaraOK&&FOLK.zara?.p?.rig?.name==='zaraV1'){const f=FOLK.zara;f.pc=()=>{const a=f.p.g.rotation.y+.12,D=1.48,y=f.p.g.position.y+1.54*f.p.sc;return [f.x+sin(a)*D,y+.10,f.z+cos(a)*D,f.x,y-.02,f.z,34]}}
+
 /* ============ СЯЙВО: ореоли, іскри, пелюстки й сніг ============ */
 const ptMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{uT:U.uT,uH:{value:800}},
  vertexShader:`attribute vec3 aC;attribute vec4 aD;uniform float uT,uH;varying vec3 c;varying vec2 k;varying float r;void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=aD.x*uH/-v.z*(aD.z>.5?1.:.9+.1*sin(uT*4.+aD.y));c=aC;k=aD.zw;r=aD.y+uT*(aD.z>.5?1.3:0.);}`,
@@ -2493,7 +2546,7 @@ Object.assign(ALT,{bandit:['bandit','rogue','banditb','shieldb'],mummy:['mummy',
 
 // контур для ворога: ті самі вершини, але зі згладженими нормалями, щоб обвід не рвався на гранях
 const outG=g=>{const p=g.attributes.position,n=g.attributes.normal,m=new Map(),K=i=>`${p.getX(i)*300|0},${p.getY(i)*300|0},${p.getZ(i)*300|0}`,o=new T.BufferGeometry(),N=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=K(i),v=m.get(k)||[0,0,0];v[0]+=n.getX(i);v[1]+=n.getY(i);v[2]+=n.getZ(i);m.set(k,v)}for(let i=0;i<p.count;i++){const v=m.get(K(i)),l=hypot(...v)||1;N.set([v[0]/l,v[1]/l,v[2]/l],i*3)}o.setAttribute('position',p);o.setAttribute('normal',new T.BufferAttribute(N,3));return o};
-const model=k=>{const D=KIND[k];if(k==='yeti'&&iceBeastReady){const r=mkRig('iceBeastV1',{br:.99,lo:.89},M.foe),g=new T.Group();g.add(r.mesh);rigOut(r,OUT.foe);r.lay('Idle',0,1);r.show(1);scene.add(g);return{g,ms:[r.mesh],rig:r,pt:R(9)}}if(k==='goldg'&&guardianFitOK){const r=mkRig('guardianV2',{br:.98},M.foe),g=new T.Group(),parts={};g.add(r.mesh);rigOut(r,OUT.foe);
+const model=k=>{const D=KIND[k];if(k==='vine'&&vineFitOK){D.m=D.m||D.mk();const r=mkRig('vineV1',{br:1,lo:.88},M.foe),g=new T.Group();g.add(r.mesh);rigOut(r,OUT.foe);r.lay('Idle',0,1);r.show(1);scene.add(g);return{g,ms:[r.mesh],rig:r,pt:0}}if(k==='yeti'&&iceBeastReady){const r=mkRig('iceBeastV1',{br:.99,lo:.89},M.foe),g=new T.Group();g.add(r.mesh);rigOut(r,OUT.foe);r.lay('Idle',0,1);r.show(1);scene.add(g);return{g,ms:[r.mesh],rig:r,pt:R(9)}}if(k==='goldg'&&guardianFitOK){const r=mkRig('guardianV2',{br:.98},M.foe),g=new T.Group(),parts={};g.add(r.mesh);rigOut(r,OUT.foe);
  for(const[k,[b,t,q]]of Object.entries({"spear":["GripR",[0.0,0.0,0.0],[0,0,0,1]],"shield":["GripL",[0.0,0.004665000000000001,0.07837200000000001],[0,0,0,1]],"helmet":["Head",[0.0,0.020526,-0.014928],[0,0,0,1]]})){const m=gearMesh('guardian_'+k,{br:.98});m.position.fromArray(t);m.quaternion.fromArray(q);r.bones[r.id[b]].add(m);parts[k]=m}
  r.lay('Idle',0,1);r.show(1);scene.add(g);return{g,ms:[r.mesh],rig:r,guardianParts:parts,pt:R(9)}}if(k==='panther'&&catFitOK){const r=mkRig('catV1',{br:1.14},catMat.foe),g=new T.Group();g.add(r.mesh);rigOut(r,OUT.foe);r.lay('Idle',0,1);r.show(1);scene.add(g);return{g,ms:[r.mesh],rig:r,pt:R(9)}}if(k==='scorp'&&scorpFitOK){if(!scorpWarm){scorpWarm=true;for(let j=0;j<2879;j++)R()}const r=mkRig('scorpV3',{br:1.06},M.foe),g=new T.Group();g.add(r.mesh);rigOut(r,OUT.foe);r.lay('Idle',0,1);r.show(1);scene.add(g);return{g,ms:[r.mesh],rig:r,pt:0}}if(D.rig){const r=mkRig(D.rig[0],D.rig[1],M.foe),g=new T.Group();g.add(r.mesh);rigOut(r,D.pal?OUT.npc:D.neu?OUT.neu:OUT.foe);if(D.gear)for(const[n,b,of=[0,0,0],ro=[0,0,0],k=1]of D.gear){const m=gearMesh(n,{br:1.1});m.position.set(...of);m.rotation.set(...ro);m.scale.setScalar(k);r.bones[r.id[b]].add(m)}scene.add(g);return{g,ms:[r.mesh],rig:r,pt:R(9)}}D.m=D.m||D.mk();const g=new T.Group(),o={g,ms:[]},mk=([geo,p])=>{const m=new T.Mesh(geo,M.actor);m.position.set(...p);m.castShadow=!phone;m.receiveShadow=true;if(k!=='pet'){m.material=M.foe;geo.og=geo.og||outG(geo);m.renderOrder=3;const q=new T.Mesh(geo.og,D.pal?OUT.npc:D.neu?OUT.neu:OUT.foe);q.renderOrder=2;m.add(q)}g.add(m);o.ms.push(m);m.userData.y=p[1];return m};for(const q in D.m)o[q]=Array.isArray(D.m[q][0])?D.m[q].map(mk):mk(D.m[q]);scene.add(g);return o};
 const landAt=(x,z)=>{if(x<CX0)return z>39?9:5;const g=rgn(x,z);if(g)return g;const w=zoneW(x,z);return w[3]>.5?4:w[2]>.5?3:w[1]>.5?2:w[0]>.5?1:0};
@@ -3048,7 +3101,8 @@ function foeStep(e,dt,d,dp){const r=rol_(e);
  return null}
 
 function enemy(e,dt){const D=e.D;e.y=ground(e.x,e.z);if(e.boss&&e.bf===undefined)e.bf=BF[e.n]||0;if(e.fin){e.run=null;e.hid=0}
- if(e.dead&&e.m.rig?.name==='scorpV3'){const r=e.m.rig,g=e.m.g;if(!e.syn){e.syn=1;r.sync();g.scale.setScalar(e.s);g.rotation.x=g.rotation.z=0}e.dead+=dt*3.2;const t=clamp(e.dead)*r.clip.Death.d;r.lay('Death',t,1);r.show(1);g.position.y=e.y;e.scAnim={clip:'Death',t};if(e.dead>=1){scene.remove(g);e.gone=1}return}if(e.dead&&e.m.rig?.name==='guardianV2'&&e.guardianAnim){const a=e.guardianAnim,r=e.m.rig,g=e.m.g;
+ if(e.dead&&e.m.rig?.name==='vineV1'){const r=e.m.rig,g=e.m.g;if(!e.syn){e.syn=1;r.sync();g.scale.setScalar(e.s);g.rotation.x=g.rotation.z=0}e.dead+=dt*3.2;const t=clamp(e.dead)*r.clip.Death.d;r.lay('Death',t,1);r.show(1);g.position.set(e.x,e.y,e.z);e.vineAnim={clip:'Death',t};if(e.dead>=1){scene.remove(g);e.gone=1}return}
+  if(e.dead&&e.m.rig?.name==='scorpV3'){const r=e.m.rig,g=e.m.g;if(!e.syn){e.syn=1;r.sync();g.scale.setScalar(e.s);g.rotation.x=g.rotation.z=0}e.dead+=dt*3.2;const t=clamp(e.dead)*r.clip.Death.d;r.lay('Death',t,1);r.show(1);g.position.y=e.y;e.scAnim={clip:'Death',t};if(e.dead>=1){scene.remove(g);e.gone=1}return}if(e.dead&&e.m.rig?.name==='guardianV2'&&e.guardianAnim){const a=e.guardianAnim,r=e.m.rig,g=e.m.g;
  // Stock humanDie() consumes two R() draws and removes the corpse once mt>1.7.
  if(a.d0===undefined){R();a.d0=R(.9,1.1);a.dt=0;r.sync();e.m.guardianParts.spear.visible=false;e.m.guardianParts.shield.visible=false}
  a.dt+=dt*a.d0;const t=min(1,a.dt/.9)*r.clip.Death.d;
@@ -3163,7 +3217,21 @@ function iceBeastPose(e,dt,mv,wu,lu){
  if(!name){name=rush?'Run':mv>.75?(velocity<1.15*e.s?'Trot':'Run'):mv>.05?'Walk':'Idle';rate=name==='Idle'?1:clamp(velocity/max(.05,h.gaitMps[name]*e.s),.6,rush?3.2:2.8);if(name!==a.clip)a.phase=0;a.phase=(a.phase+dt*rate)%r.clip[name].d;t=a.phase}
  a.hitLeft=max(0,a.hitLeft-dt);a.age=a.clip===name?a.age+dt:0;a.clip=name;a.t=t;a.impact=impact;a.rate=rate;r.lay(name,t,1);r.show(blend);
 }
-function beast(e,dt,mv,wu,lu){if(e.m.rig?.name==='iceBeastV1')return iceBeastPose(e,dt,mv,wu,lu);if(e.m.rig?.name==='guardianV2')return guardianPose(e,dt,mv,wu,lu);if(e.m.rig?.name==='catV1')return catPose(e,dt,mv,wu,lu);if(e.m.rig?.name==='scorpV3')return scorpPose(e,dt,mv,wu,lu);if(e.D.hum)return human(e,dt,mv,wu,lu);if(e.fz>0){if(e.bb){e.bb.ox=e.x;e.bb.oz=e.z}return}beastBody(e,dt,mv,wu,lu,e.D)}
+function vinePose(e,dt,mv,wu,lu){
+ const r=e.m.rig,g=e.m.g;if(e.fz>0)return;
+ const a=e.vineAnim||(e.vineAnim={phase:0,clip:'Idle',recover:0,lastHit:0,hitT:0,lastLunge:0,wasWind:false,lastWU:0,hidden:false});g.rotation.x=g.rotation.z=0;g.scale.setScalar(e.s);
+ // Keep native actor's position and all casts intact, including boss telegraphs.
+ if(e.hit>0&&e.hit>a.lastHit+.005)a.hitT=r.clip.Hit.d;a.lastHit=max(0,e.hit);
+ let name,t,blend=1-Math.exp(-dt*24),wind=e.st==='wind'||(e.st==='run'&&wu>.001),impact=r.G.h.impact,dur=r.clip.Attack.d;
+ if(e.hid){a.hidden=true;a.lastLunge=lu;return}const emerged=a.hidden;a.hidden=false;const strike=lu>.01&&lu>a.lastLunge+.02;a.lastLunge=lu;
+ if(wind){a.wasWind=true;a.lastWU=wu;a.recover=0;name='Attack';t=impact*clamp(wu);blend=max(blend,.82)}
+ else if((a.wasWind&&(lu>0||(a.lastWU>=.82&&e.st==='chase')))||strike||(emerged&&lu>0)){a.wasWind=false;a.lastWU=0;a.recover=dur-impact;name='Attack';t=impact;blend=1}
+ else if(a.recover>0){a.wasWind=false;a.recover=max(0,a.recover-dt);name='Attack';t=dur-a.recover;blend=max(blend,.72)}
+ else if(a.hitT>0){a.wasWind=false;name='Hit';t=r.clip.Hit.d-a.hitT;blend=max(blend,.65)}
+ else{a.wasWind=false;name=mv>=.65?'Run':mv>.06?'Walk':'Idle';if(a.clip!==name)a.phase=0;const speed=name==='Idle'?1:name==='Walk'?clamp(mv*2.1,.65,1.1):clamp(e.v/2.6,.85,1.8);a.phase=(a.phase+dt*speed)%r.clip[name].d;t=a.phase}
+ a.hitT=max(0,a.hitT-dt);a.clip=name;a.t=t;r.lay(name,t,1);r.show(blend);
+}
+function beast(e,dt,mv,wu,lu){if(e.m.rig?.name==='vineV1')return vinePose(e,dt,mv,wu,lu);if(e.m.rig?.name==='iceBeastV1')return iceBeastPose(e,dt,mv,wu,lu);if(e.m.rig?.name==='guardianV2')return guardianPose(e,dt,mv,wu,lu);if(e.m.rig?.name==='catV1')return catPose(e,dt,mv,wu,lu);if(e.m.rig?.name==='scorpV3')return scorpPose(e,dt,mv,wu,lu);if(e.D.hum)return human(e,dt,mv,wu,lu);if(e.fz>0){if(e.bb){e.bb.ox=e.x;e.bb.oz=e.z}return}beastBody(e,dt,mv,wu,lu,e.D)}
 function petStep(dt){const p=pet;p.cd-=dt;let mv=0;
  if(p.leap>0&&alive(p.tg)){p.leap+=dt*2.9;const k=min(1,p.leap);p.x=mix(p.lx,p.tg.x,k);p.z=mix(p.lz,p.tg.z,k);p.hop=sin(k*PI)*1.9;turnTo(p,p.tg.x,p.tg.z,.5);if(k>=1){p.leap=0;p.hop=0;wave(p.x,p.z,2.6,.4,'#ffd968');for(let i=0;i<9;i++){const a=i/9*PI*2;puff(p.x,ground(p.x,p.z)+.3,p.z,cos(a)*3,R(1,2),sin(a)*3,R(.16,.3),.4,'#ffe2a0')}for(const e of en)if(!e.dead&&hypot(e.x-p.x,e.z-p.z)<2.4+e.r){e.stun=e.boss?.4:1.4;e.taunt=4;hurtE(e,P.dm*1.7*P.pet*(p.fz>0?1.8:1),'#ffc78a',3,e.x-p.x,e.z-p.z)}if(tl('p4')){rift(p.x,p.z,2,3);areas.push({k:'lava',x:p.x,z:p.z,r:2,t:2.6,tk:.5,d:P.dm*.3*P.pet});sfx('ignite',{x:p.x,z:p.z,v:.7})}else quake(p.x,p.z,1.5);shake=max(shake,.13);sfx('crit',{x:p.x,z:p.z});p.x+=R(-.6,.6);p.z+=.7;p.cd=.6}}
  else{p.leap=0;p.hop=max(0,p.hop-dt*6);if(!alive(p.tg)||dist(p.tg,P)>13){p.tg=alive(tgt)&&tgt.st!=='idle'?tgt:null;if(!p.tg)for(const e of en)if(!e.dead&&(e.st==='chase'||e.st==='wind')&&dist(e,P)<9){p.tg=e;break}}
