@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Край Ліхтарів</title>
 <link rel="preload" as="image" href="art.jpg">
-<link rel="preload" as="image" href="icons.webp">
-<meta name="claude:search" content="Казкова RPG у браузері для телефона й комп'ютера: мальований 3D-світ із п'ятьма краями, вороги, вартові-боси, чотири класи: воїн, паладин, мисливець із супутником і маг; здібності вогню, льоду й блискавки, рівні та дари. Керування: джойстик і кнопки заклять. Hand-painted storybook action RPG, isometric 3D, mage, bosses, levels.">
+<link rel="preload" as="image" href="icons.webp?2">
+<meta name="claude:search" content="Казкова RPG у браузері для телефона й комп'ютера: мальований 3D-світ із п'ятьма краями, вороги, вартові-боси, шість класів: воїн, паладин, мисливець із супутником, маг, темний паладин і громовий списник; здібності вогню, льоду й блискавки, рівні та дари. Керування: джойстик і кнопки заклять. Hand-painted storybook action RPG, isometric 3D, mage, bosses, levels.">
 <style>
 @font-face{font-family:'Alegreya';font-weight:500;font-display:swap;size-adjust:94%;src:url(fonts/alegreya-cyrillic-500.woff2) format('woff2');unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}@font-face{font-family:'Alegreya';font-weight:500;font-display:swap;size-adjust:94%;src:url(fonts/alegreya-latin-500.woff2) format('woff2');unicode-range:U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212}@font-face{font-family:'Alegreya';font-weight:700;font-display:swap;size-adjust:94%;src:url(fonts/alegreya-cyrillic-700.woff2) format('woff2');unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}@font-face{font-family:'Alegreya';font-weight:700;font-display:swap;size-adjust:94%;src:url(fonts/alegreya-latin-700.woff2) format('woff2');unicode-range:U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212}@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-cyrillic-500.woff2) format('woff2');unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-latin-500.woff2) format('woff2');unicode-range:U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212}@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-cyrillic-700.woff2) format('woff2');unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-latin-700.woff2) format('woff2');unicode-range:U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212}
 :root{color-scheme:dark;--ink:#fffaf0;--deep:#16302f}
@@ -97,10 +97,10 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 #load.off{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 #load>b{font:500 clamp(34px,calc(var(--H,700px)*.11),76px)/1 'Alegreya',Georgia,serif}
 #load p{margin:0;font-size:16px}
-#pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(860px,100%);margin-top:4px}
+#pick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:min(1240px,100%);margin-top:4px}
 .hero{border-radius:16px;overflow:hidden;background:#fff8e8;color:#33403f;text-align:left;border-top:7px solid var(--a);display:flex;flex-direction:column;box-shadow:0 4px 0 #0b1f2455}
-.hero canvas{position:static;width:100%;height:calc(var(--H,700px)*.385);object-fit:cover;object-position:50% 40%}
-.hero div{padding:6px 11px 9px}.hero b{font:600 23px/1.05 'Alegreya',Georgia,serif}.hero small{font-size:14px;display:block;color:#6b7674}.hero span{display:block;font-size:14px;line-height:1.2;margin-top:2px}
+.hero canvas{position:static;width:100%;height:calc(var(--H,700px)*.36);object-fit:cover;object-position:50% 40%}
+.hero div{padding:5px 8px 7px}.hero b{font:600 clamp(16px,2.1vw,22px)/1.02 'Alegreya',Georgia,serif}.hero small{font-size:13px;display:block;color:#6b7674}.hero span{display:block;font-size:14px;line-height:1.2;margin-top:2px}
 .hero:active{transform:scale(.98)}
 .q{width:150px;min-height:52px}
 #fade{position:fixed;inset:0;background:#eaf0e4;opacity:0;pointer-events:none;transition:opacity .35s;z-index:2}
@@ -234,7 +234,7 @@ button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
 const I=HTMLImageElement.prototype,D=I.decode;I.decode=function(){const m=this;return new Promise((r,j)=>{let d=0;const k=()=>{if(!d){d=1;r()}},l=()=>setTimeout(k,1200);D.call(m).then(k,e=>{if(m.complete&&m.naturalWidth)k();else if(m.complete)j(e)});if(m.complete&&m.naturalWidth)l();else{m.addEventListener('load',l,{once:true});m.addEventListener('error',e=>{if(!d){d=1;j(Error('зображення'))}},{once:true})}})};
 {let ok=0;const q=setInterval(()=>{const l=document.getElementById('load');if(self.__g&&l&&(l.classList.contains('rdy')||l.classList.contains('off'))){if(++ok>7){self.__alive?.();clearInterval(q)}}else ok=0},2000)}let gl=0;document.addEventListener('webglcontextlost',()=>gl++,true);const t0=Date.now();setInterval(()=>{const L=document.getElementById('load'),h=document.getElementById('lh');if(!L||!h||L.classList.contains('rdy')||getComputedStyle(L).display==='none'||Date.now()-t0<25000)return;const e=self.__errs?.at(-1)?.t;h.textContent='Довго? '+(e?'Помилка: '+e:W.size?'Чекаю файл: '+[...W.keys()].join(', '):gl?'Відеокарта скинула гру, раз: '+gl+'. Закрий інші програми':'Файли є, телефон готує картинку')+' · '+Math.round((Date.now()-t0)/1000)+' с'},2000)}</script>
 <script type="importmap">{"imports":{"three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
-<script>{const A=document.getElementById('app'),H=A.innerHTML,T={};let n=0;const txt=w=>T[w]||(T[w]=fetch('game'+w+'.js?v=18').then(r=>{if(!r.ok)throw Error('не вдалося завантажити землю');return r.text()}));
+<script>{const A=document.getElementById('app'),H=A.innerHTML,T={};let n=0;const txt=w=>T[w]||(T[w]=fetch('game'+w+'.js?v=19').then(r=>{if(!r.ok)throw Error('не вдалося завантажити землю');return r.text()}));
 /* 3D вмикаємо першим, поки пам'ять вільна; не вийшло — пробуємо ще, простіше. Минулого разу не дійшли до кінця — легкий режим */
 const BK='kl-boot';try{const b=+localStorage.getItem(BK)||0;self.__stockModels=b>=2;self.__lite=b>0||localStorage.getItem('kl-slow')==='1'||/[?&]l\b/.test(location.search);localStorage.setItem(BK,b+1)}catch{}
 self.__alive=()=>{try{localStorage.setItem(BK,0)}catch{}};
