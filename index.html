@@ -312,7 +312,7 @@ const I=HTMLImageElement.prototype,D=I.decode;I.decode=function(){const m=this;r
 <style>#eqi .gear-link{border-left:3px solid #688c73;background:#e2ead4;padding:5px 8px;color:#364a3e}#eqi .gear-link small{font-weight:700}</style>
 <script src="gear-synergy.js?v=35-journey-gear"></script>
 <script src="story-dungeons.js?v=45-release-story"></script>
-<link rel="stylesheet" href="journey-guide.css?v=35-journey-gear"><script src="journey-guide.js?v=35-journey-gear"></script>
+<link rel="stylesheet" href="journey-guide.css?v=35-journey-gear"><script src="journey-guide.js?v=174be274020f"></script>
 <style>
 #kl-save-alert{position:absolute;z-index:1000;top:calc(var(--t,0px) + 8px);left:50%;transform:translateX(-50%);max-width:min(90%,560px);padding:8px 10px;border:1px solid #d8a65e;border-radius:9px;background:#2e2722;color:#fff1d5;display:flex;align-items:center;gap:6px;font-size:13px;box-shadow:0 3px 12px #0007}
 #kl-save-alert[hidden]{display:none}#kl-save-alert .kl-save-message{flex:1;line-height:1.25}
@@ -320,7 +320,7 @@ const I=HTMLImageElement.prototype,D=I.decode;I.decode=function(){const m=this;r
 @media(max-width:580px){#kl-save-alert{max-width:92%;font-size:12px;padding:5px;gap:4px}#kl-save-alert button{padding:5px}}
 </style><script src="save-guard.js?v=45-save-guard-2"></script>
 <script type="importmap">{"imports":{"three":"./three/three.module.min.js","three/addons/":"./three/"}}</script>
-<script>{const A=document.getElementById('app'),H=A.innerHTML,T={};let n=0;const txt=w=>T[w]||(T[w]=fetch('game'+w+'.js?v=d8f4ed8e0c0b').then(r=>{if(!r.ok)throw Error('не вдалося завантажити землю');return r.text()}));
+<script>{const A=document.getElementById('app'),H=A.innerHTML,T={};let n=0;const txt=w=>T[w]||(T[w]=fetch('game'+w+'.js?v=d77a17141697').then(r=>{if(!r.ok)throw Error('не вдалося завантажити землю');return r.text()}));
 /* 3D вмикаємо першим, поки пам'ять вільна; не вийшло — пробуємо ще, простіше. Минулого разу не дійшли до кінця — легкий режим */
 const BK='kl-boot';try{const b=+localStorage.getItem(BK)||0;self.__stockModels=b>=2;self.__lite=b>0||localStorage.getItem('kl-slow')==='1'||/[?&]l\b/.test(location.search);localStorage.setItem(BK,b+1)}catch{}
 self.__alive=()=>{try{localStorage.setItem(BK,0)}catch{}};
