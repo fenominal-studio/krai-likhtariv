@@ -4420,7 +4420,38 @@ function goal(){if(WL.on)return WL.goal_();const id=track();if(!id)return null;c
 let CIN=null,DT=null;const dbox=$('talk');
 function tale(pages,end,opts,go){let i=0;paused=true;relAll();$('toast').classList.remove('on');dbox.classList.add('on');app.classList.add('cine');const show=()=>{const[w,t]=pages[i],f=FOLK[w];$('tn').textContent=f?`${f.n}, ${f.role}`:w==='gaen'?'Гаєн':w==='voice'?'Голос Ліхтарниці':w==='hero'||!w?CLS[cls].n:w;$('tt').textContent=t;const im=$('ti');im.innerHTML='';const c=f?PORT(w):(!w||w==='hero')?FACE[cls]:null;im.style.display=c?'':'none';if(c)im.append(c);const O=$('to');O.innerHTML='';const last=i===pages.length-1;const add=(t,g,m,ic)=>{const b=document.createElement('button');b.className='opt'+(m?' m':'');b.textContent=t;if(ic)b.insertAdjacentHTML('afterbegin',ico(ic));b.onclick=e=>{e.stopPropagation();g()};O.append(b)};if(last&&opts)opts.forEach(([t,g,ic])=>add(t,()=>{close();g&&g()},0,ic));else add(last?'Гаразд':'Далі',next,1)},close=()=>{dbox.classList.remove('on');app.classList.remove('cine');paused=false;DT=null},next=()=>{sfx('click');if(i<pages.length-1){i++;show()}else if(!opts){close();end&&end()}};DT={go,next,close,opts:()=>i===pages.length-1&&opts};dbox.onclick=()=>next();show()}
 const PCACHE={};function PORT(id){if(PCACHE[id])return PCACHE[id];const f=FOLK[id],w=min(cv.width,300),h=min(cv.height,300),c=new T.PerspectiveCamera(18,1,.5,60),s=f.p.s,a=f.p.g.rotation.y,y=f.p.g.position.y+1.72*s,D=4.4;if(f.pc){const q=f.pc();c.fov=q[6];c.updateProjectionMatrix();c.position.set(q[0],q[1],q[2]);c.lookAt(q[3],q[4],q[5])}else{c.position.set(f.x+sin(a)*D,y+.35,f.z+cos(a)*D);c.lookAt(f.x,y-.06,f.z)}c.updateMatrixWorld();const hv=hero.g.visible,pv=pet.m.g.visible,v=f.p.g.visible;hero.g.visible=pet.m.g.visible=false;f.p.g.visible=true;f.o.visible=false;const pr=rd.getPixelRatio(),r=U.uRes.value.clone(),u=U.uPn.value.clone();U.uPn.value.set(9,9,0);U.uRes.value.set(w,h);rd.setRenderTarget(null);rd.setViewport(0,0,w/pr,h/pr);rd.render(scene,c);const k=document.createElement('canvas');k.width=w;k.height=h;k.getContext('2d').drawImage(cv,0,cv.height-h,w,h,0,0,w,h);rd.setViewport(0,0,VW,VH);U.uRes.value.copy(r);U.uPn.value.copy(u);hero.g.visible=hv;pet.m.g.visible=pv;f.p.g.visible=v;f.o.visible=true;draw();return PCACHE[id]=k}
-function talk(f){LIT_.e('talk',f.id);if(f.tk)return f.tk(f);const id=f.id;f.look=1;f.act=2.4;talkF=f;f.gw=.15;for(const q of new Set([explicitQuest(),...Object.keys(S.q)])){if(!q)continue;const k=S.q[q];if(k.d)continue;const s=Q[q].s[k.s];if(s.npc===id){if(s.ch)ST_?.choose(q,s);else tale(s.say,()=>qStep(q));return}}
+// A brief authored conversation at the first dungeon unlock. The response
+// changes which advice Velena gives; both advance the same campaign objective.
+function velenaCouncil(q){
+ const k=S.q[q];if(!k||k.d||k.s!==0)return;
+ const key='velenaCouncil1',box=$('talk'),autoChoice=autoOn;
+ const done=(choice,reply)=>{
+  if(S.q[q]?.s!==0||S.seen[key])return;
+  delete box.dataset.council;
+  S.seen[key]=choice;   // saved atomically with the existing quest advancement
+  qStep(q);
+  tale([['velena',reply]],()=>{if(autoChoice&&autoOn)toast('Авторежим продовжено','auto')});
+ };
+ const style=document.createElement('style');style.id='council-style';
+ if(!$('council-style')){style.textContent=`
+ #talk[data-council] #tb{max-width:min(620px,76vw)}
+ #talk[data-council] #tn::before{content:'ВИБІР ГЕРОЯ';display:block;color:#e2dfa4;font:700 11px/1.1 'Alegreya Sans',sans-serif;letter-spacing:1.5px;padding-bottom:4px}
+ #talk[data-council] #to{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #talk[data-council] #to .opt{min-height:48px;white-space:normal;line-height:1.15;display:flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid #e6c87b;color:#fff2d3;background:#294b43;box-shadow:0 2px 0 #111e1d}
+ #talk[data-council] #to .opt .ic{width:27px;height:27px;flex:none}
+ #talk[data-council] #to .opt:hover,#talk[data-council] #to .opt:focus-visible{outline:2px solid #ffeeb0;background:#3b5e4d}
+ #talk[data-council][data-auto="1"] #tb::after{content:'Авто призупинено: обери відповідь, щоб продовжити';display:block;color:#f5d591;font:600 13px/1.15 'Alegreya Sans',sans-serif;margin-top:7px}
+ @media(max-height:440px){#talk[data-council] #tt{font-size:15px;min-height:0;line-height:1.2}#talk[data-council] #to .opt{font-size:14px}}
+ `;document.head.append(style)}
+ // The native tale freezes the world, but leaves the player's Auto preference
+ // intact. No default option, so both touch and keyboard must choose explicitly.
+ tale([['velena','Великий Ліхтар тьмяніє. Ковпак Гаєна не розбити, але Мідне Серце може змусити його відлунити. Серце в грудях Сторожа Копалень. Що тобі треба знати перед походом?']],null,[
+ ['Як пройти Копальні? ',()=>done('route','Дві ґрати, два важелі. Спершу підніми їх, тоді йди до Сторожа. Відкрий «Підземелля» й увійди звідти. Повернися живим.'),'well'],
+ ['Чому Серце зупинить Гаєна? ',()=>done('lore','Серце кували з тієї ж міді, що й ковпак. Воно пам’ятає голос Ліхтарниці. Принеси його зі Сторожа: у «Підземеллях» відкриті Мідні Копальні.'),'book']
+ ]);
+ box.dataset.council='1';box.dataset.auto=autoChoice?'1':'0';DT.manualChoice=true;
+}
+function talk(f){LIT_.e('talk',f.id);if(f.tk)return f.tk(f);const id=f.id;f.look=1;f.act=2.4;talkF=f;f.gw=.15;for(const q of new Set([explicitQuest(),...Object.keys(S.q)])){if(!q)continue;const k=S.q[q];if(k.d)continue;const s=Q[q].s[k.s];if(s.npc===id){if(q==='c4'&&k.s===0&&!S.seen.velenaCouncil1){velenaCouncil(q);return}if(s.ch)ST_?.choose(q,s);else tale(s.say,()=>qStep(q));return}}
  const side=SIDE.find(q=>Q[q].g===id&&!st_(q)&&sideOk(q));if(side){tale(Q[side].ask,null,[['Допоможу',()=>qStart(side)],['Іншим разом',null]],0);return}
  if(id==='tarek')return shop('Усе чесно куплене. Майже все.','tarek',[['Зілля у флакон',8,()=>S.pot<S.potM,()=>S.pot++,'pot'],['Ще один флакон',70+S.potM*30,()=>S.potM<7,()=>{S.potM++;S.pot++},'pouch'],['Підбита куртка: здоров’я +12',40+(S.seen.jk||0)*30,()=>1,()=>{S.seen.jk=(S.seen.jk||0)+1;P.mh+=12;P.hp+=12;P.bs=(P.bs||0)+12},'cloak']]);
  if(id==='yarra'){tale([['yarra','Горно гаряче. Неси мідь, шкури та жаринки, і зробимо з них щось варте твоїх рук.']],null,[['Відкрити майстерню',()=>openCraft(),'anvil'],['Бувай',null]],1);return}
@@ -4719,7 +4750,7 @@ function auto(dt,free){if(aHold>0){aHold-=dt;return[0,0]}if(P.hp<P.mh*A_.pot&&S.
  return aGo(D,g,dt)}
 // автоматичні розмови й дари: сторінку видно стільки, скільки треба, щоб прочитати
 let aTalk=0,aTalkK='';function autoTalk(dt){if(!autoOn)return;if($('boon').classList.contains('on')){if(A_.gift&&(aTalk+=dt)>6){aTalk=0;const L=[...document.querySelectorAll('#boon .card')];(L[L.findIndex(b=>b.dataset.own==='1')]||L[0])?.click()}return}
- if(!A_.talk)return;if(CIN){if((aTalk+=dt)>7){aTalk=0;CINE.next()}return}if(!DT){aTalk=0;return}const k=$('tt').textContent;if(k!==aTalkK){aTalkK=k;aTalk=0}aTalk+=dt;if(aTalk<1.4+k.length/24)return;const o=DT.opts();if(!o){aTalk=0;DT.next()}else if(DT.go!==undefined){aTalk=0;document.querySelectorAll('#to .opt')[DT.go]?.click()}}
+ if(!A_.talk)return;if(CIN){if((aTalk+=dt)>7){aTalk=0;CINE.next()}return}if(!DT){aTalk=0;return}if(DT.manualChoice&&DT.opts()){aTalk=0;return}const k=$('tt').textContent;if(k!==aTalkK){aTalkK=k;aTalk=0}aTalk+=dt;if(aTalk<1.4+k.length/24)return;const o=DT.opts();if(!o){aTalk=0;DT.next()}else if(DT.go!==undefined){aTalk=0;document.querySelectorAll('#to .opt')[DT.go]?.click()}}
 const setAuto=v=>{if(v&&WL.ar&&!WL.arTest){toast('На арені б’єшся сам','cup');v=false}autoOn=v;if(v)aW.noPath=null;afield=pF=null;aLoot=null;aLootT=0;aBad.clear();aResourceAfter=0;aDrop=null;aDropTried=new WeakSet;aRest=0;$('ba').setAttribute('aria-pressed',v);if(!v)aSay=''};
 function autoUI(){const seg=(k,L)=>L.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(A_[k])===String(v)}">${t}</button>`).join('');$('au_').innerHTML=`<li><b>Що робить<small class="auto-mode-note" style="display:block;font-size:12px;line-height:1.15;font-weight:400;color:#ffe2a6">${({quest:"Веде за ціллю; здобич поблизу.",hunt:"Шукає звірів і ворогів.",well:"Проходить ключі.",fight:"Лише б’ється; не йде за здобиччю."})[A_.mode]||""}</small></b><div class="sg">${seg('mode',[['quest','Завдання'],['hunt','Полювання'],...(P.lv>=10||S.ab.m?[['well','Ключі']]:[]),['fight','Лише бій']])}</div></li><li><b>Пити зілля</b><div class="sg">${seg('pot',[[.3,'менше 30%'],[.45,'менше 45%'],[.65,'менше 65%']])}</div></li>`+[['side','Брати побічні доручення'],['loot','Руда, трави, здобич і скрині'],['talk','Гортати розмови'],['gift','Обирати дари й таланти'],['craft','Майструвати речі'],['gear','Вдягати кращі речі'],...(cls==='hunter'?[['healpet','Лікувати й кликати супутника']]:[])].map(([k,t])=>`<li><b>${t}${k==="loot"?'<small class="auto-mode-note" style="display:block;font-size:12px;line-height:1.15;font-weight:400;color:#ffe2a6">Поблизу; потрібне для квесту збирає завжди.</small>':""}</b><div class="sg">${seg(k,[[1,'так'],[0,'ні']])}</div></li>`).join('');$('au_').querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;A_[b.dataset.k]=isNaN(v)?v:+v;saved.auto=A_;started?save():SAVE.persist(saved);pF=null;autoUI()})}
 $('bt').onclick=()=>{if(paused)return;autoUI();dlg('aut',1)};$('ac').onclick=()=>dlg('aut',0);$('ago').onclick=()=>{dlg('aut',0);setAuto(true)};
