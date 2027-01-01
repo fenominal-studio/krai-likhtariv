@@ -2954,6 +2954,7 @@ const ZN_=[['burr','burr'],['pumpkin','burr'],['wolf','golem'],['ice','wolf'],['
 // контур для ворога: ті самі вершини, але зі згладженими нормалями, щоб обвід не рвався на гранях
 const outG=g=>{const p=g.attributes.position,n=g.attributes.normal,m=new Map(),K=i=>`${p.getX(i)*300|0},${p.getY(i)*300|0},${p.getZ(i)*300|0}`,o=new T.BufferGeometry(),N=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=K(i),v=m.get(k)||[0,0,0];v[0]+=n.getX(i);v[1]+=n.getY(i);v[2]+=n.getZ(i);m.set(k,v)}for(let i=0;i<p.count;i++){const v=m.get(K(i)),l=hypot(...v)||1;N.set([v[0]/l,v[1]/l,v[2]/l],i*3)}o.setAttribute('position',p);o.setAttribute('normal',new T.BufferAttribute(N,3));return o};
 /* ============ ЧУДОВИСЬКА, ВИЛІПЛЕНІ З НУЛЯ: одна сітка й один малюнок на істоту, суглоби замість окремих шматків ============ */
+const meshHumanoidFiles=Promise.all([import('./mesh-humanoid-motion.js'),import('./biome-creature-coat.js')]).then(async([motion,storage])=>[motion.meshHumanoidPose,await storage.readBiomeCreature(RIGS,T,M,mat,U,'meshyMara.fit.gz','meshyMara',200)]).catch(()=>[null,null]);
 const BEA=await(async()=>{const o={k:{},g:{},on:0};try{
  const[b0,im]=await Promise.all([BSTF,BSTI]);if(!b0||!im)throw Error('файл');const jl=new DataView(b0).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b0,4,jl))),B=4+jl,
   dec=(at,n,c)=>{const q=n*c,lo=new Uint8Array(b0,B+at,q),hi=new Uint8Array(b0,B+at+q,q),r=new Int32Array(q);for(let k=0;k<c;k++){let s=0;for(let i=0;i<n;i++){const j=k*n+i;s+=(lo[j]|hi[j]<<8)<<16>>16;r[i*c+k]=s}}return r};
@@ -2994,7 +2995,19 @@ const BSP_={
 const bstPose=(e,dt,mv,wu,lu,f)=>{const m=e.m;if(e.fz>0)return;if(e.lunge>0||lu>0)e.fol=.24;e.fol=(e.fol||0)-dt;const hit=e.fol>0&&!wu;BSP_[m.bst](e,m,{dt,f,mv:min(1,mv),wu:clamp(wu),hit,t:time+e.hx,k:1-Math.exp(-dt*(hit?26:wu?14:9))})};
 /* смерть: осідає, руки й голова падають, тіло йде в землю */
 const bstDie=(e,dt)=>{const m=e.m,g=m.g;e.dead+=dt*1.55;const q=clamp(e.dead),a=1-Math.exp(-dt*9);if(!e.syn){e.syn=1;e.dx_=R(-.5,.5)}bsT(m.body,.30+.5*q,e.dx_*.4,e.dx_*.5,a);bsT(m.head,.75,e.dx_,0,a);m.hem&&bsT(m.hem,-.35,0,0,a);m.arms?.forEach((b,i)=>bsT(b,.25,0,(i?1:-1)*.30,a));m.fores?.forEach(b=>bsT(b,-.5,0,0,a));const z=ss(0,.42,q),y=ss(.45,1,q);g.scale.set(e.s*(1+.22*z),e.s*(1-.52*z),e.s*(1+.22*z));g.position.y=ground(e.x,e.z)-y*(.75*(e.D.y||1)*.55+.25)*e.s;if(q>=1){scene.remove(g);e.gone=1}return 1};
-const model=k=>{const D=KIND[k];if(BEA.on&&BEA.k[k]&&/^(spiderw?|iceg)$/.test(k))return bstModel(k);if(k==='sheep'&&brannaOK){
+const [meshHumanoidPose,meshHumanoidMat]=await meshHumanoidFiles;
+const meshHumanoidLineCache=new Map();
+function meshHumanoidLine(c='#605a72'){if(!meshHumanoidLineCache.has(c)){const m=outMat(c);m.vertexShader=m.vertexShader.replace('objectNormal)*.034','objectNormal)*.009');m.userData.meshyLine=true;meshHumanoidLineCache.set(c,m)}return meshHumanoidLineCache.get(c)}
+/* Meshy woodland encounter: asynchronous and optional; do not delay loading or replace an already visible animal. */
+let verdantMat=null,verdantLoading=null;
+const prepareVerdant=()=>verdantLoading||(verdantLoading=import('./biome-creature-coat.js').then(x=>x.readBiomeCreature(RIGS,T,M,mat,U,'verdant-stag.fit.gz','verdantMeshyStag',212)).then(x=>verdantMat=x).catch(()=>null));
+
+/* Meshy Gourdwarden: only the elite member of the local pumpkin family; never replaces an on-screen mesh. */
+let gourdMat=null;
+const prepareGourd=()=>import('./biome-creature-coat.js').then(x=>x.readBiomeCreature(RIGS,T,M,mat,U,'gourdwarden.fit.gz','meshGourdwarden',214)).then(x=>gourdMat=x).catch(()=>null);
+let gourdQueued=false;
+const model=(k,verdant=false,eliteGourd=false)=>{const D=KIND[k];if(k==='pumpkin'&&eliteGourd&&gourdMat){const r=mkRig('meshGourdwarden',{br:.98,lo:.96},gourdMat.foe),g=new T.Group();r.mesh.mm=gourdMat;r.mesh.userData.meshy='Gourdwarden';g.add(r.mesh);rigOut(r,OUT.foe);scene.add(g);return{g,ms:[r.mesh],rig:r,pt:0}}
+if(k==='deer'&&verdant&&verdantMat){const r=mkRig('verdantMeshyStag',{br:.97,lo:.99},verdantMat.foe),g=new T.Group();r.mesh.mm=verdantMat;r.mesh.userData.meshy='Verdant Stag';r.name='stag';g.add(r.mesh);rigOut(r,OUT.neu);scene.add(g);return{g,ms:[r.mesh],rig:r,pt:R(9)}}if(k==='mara'&&meshHumanoidMat){D.m=D.m||(BEA.on&&BEA.k[k]?(D.mk?.(),1):D.mk());const r=mkRig('meshyMara',{br:0.97,lo:.94},meshHumanoidMat.foe),g=new T.Group();r.mesh.mm=meshHumanoidMat;g.add(r.mesh);rigOut(r,meshHumanoidLine());r.lay('Idle',0,1);r.show(1);scene.add(g);return {g,ms:[r.mesh],rig:r,pt:0}}if(BEA.on&&BEA.k[k]&&/^(spiderw?|iceg)$/.test(k))return bstModel(k);if(k==='sheep'&&brannaOK){
  // Warm the original seed-dependent prototype once, just as stock does.
  D.m=D.m||D.mk();const r=mkRig('sheepBranna',{br:1,lo:.98},M.foe),g=new T.Group();g.add(r.mesh);
  const attach=(name)=>{const q=new T.SkinnedMesh(rigCol(rigGeo(name),{br:1,lo:.98}),M.foe);q.name=name;q.bind(r.mesh.skeleton,r.mesh.bindMatrix);q.frustumCulled=false;q.castShadow=!phone;q.receiveShadow=true;g.add(q);return q};
@@ -3063,7 +3076,7 @@ function lvFit(){const H=min(P.lv,LVMAX);
 /* загони більшають: з 20 і з 40 рівня на стоянці на одного згаслого більше */
 function balPack(){for(let i=SPAWN.length;i--;){const s=SPAWN[i];if(s.ml&&s.ml>P.lv&&!s.e)SPAWN.splice(i,1)}
  for(const ml of[20,40])if(P.lv>=ml)CAMPS.forEach(c=>{if(SPAWN.some(s=>s.ml===ml&&s.c===c))return;const m=SPAWN.find(s=>s.c===c);if(!m)return;for(let q=0;q<24;q++){const a=q*2.4+ml,r=1.6+q%5*.7,x=c.x+cos(a)*r,z=c.z+sin(a)*r;if(okAt(x,z,.7)){SPAWN.push({k:m.k,p:[x,z],l:c.l,e:null,t:0,c,ml});break}}})}
-let altI=0;function spawn(k,x,z,l,o={}){const K=ALTN[o.n]||(ALT[k]&&!o.boss?ALT[k][altI++%ALT[k].length]:k),D=KIND[K],lv=LV_[l]+1,m=model(K),s=(o.s||1)*(D.s||1)*(D.boss?1.05:1.24)*(o.el?1.22:1),hp=1;const e={k,D,m,x,z,hx:x,hz:z,l,s,hp,mx:hp,d:0,el:o.el||0,v:D.v,r:D.r*s,st:'idle',t:R(2),a:R(6),ph:R(9),fz:0,stun:0,hit:0,taunt:0,boss:o.boss||D.boss,n:o.el?eln_(K,D.n):o.n||D.n,pat:0,dead:0,home:o.home,vx:0,vz:0,kx:0,kz:0,ba:o.dm};m.g.scale.setScalar(s);m.g.position.set(x,ground(x,z),z);balSet(e,o);if(!e.boss&&!D.neu)ambSet(e);if(e.boss&&S.mc[e.n]){const q=Math.pow(.91,min(6,S.mc[e.n]));e.mx=e.hp=Math.round(e.mx*q);e.d*=q}if(o.el)m.g.traverse(q=>{if(q.material===OUT.foe)q.material=OUT.eli});en.push(e);if(e.boss)bossE=e;return e}
+let altI=0;function spawn(k,x,z,l,o={}){const K=ALTN[o.n]||(ALT[k]&&!o.boss?ALT[k][altI++%ALT[k].length]:k),D=KIND[K],lv=LV_[l]+1,m=model(K,k==='deer'&&l===0&&!o.plainCoat&&(Math.abs(Math.floor(x*7+z*11))%3===0),!!o.el),s=(o.s||1)*(D.s||1)*(D.boss?1.05:1.24)*(o.el?1.22:1),hp=1;const e={k,D,m,x,z,hx:x,hz:z,l,s,hp,mx:hp,d:0,el:o.el||0,v:D.v,r:D.r*s,st:'idle',t:R(2),a:R(6),ph:R(9),fz:0,stun:0,hit:0,taunt:0,boss:o.boss||D.boss,n:o.el?eln_(K,D.n):o.n||D.n,pat:0,dead:0,home:o.home,vx:0,vz:0,kx:0,kz:0,ba:o.dm};m.g.scale.setScalar(s);m.g.position.set(x,ground(x,z),z);balSet(e,o);if(!e.boss&&!D.neu)ambSet(e);if(e.boss&&S.mc[e.n]){const q=Math.pow(.91,min(6,S.mc[e.n]));e.mx=e.hp=Math.round(e.mx*q);e.d*=q}if(o.el)m.g.traverse(q=>{if(q.material?.userData?.meshyLine)q.material=meshHumanoidLine('#b48758');else if(q.material===OUT.foe)q.material=OUT.eli});en.push(e);if(e.boss)bossE=e;return e}
 CAMPS.forEach((c,i)=>{const n=c.mob?c.mob.length:3+(i%3===0),a0=R(6.3);for(let k=0;k<n;k++){let p=[c.x,c.z];for(let q=0;q<30;q++){const a=a0+k/n*PI*2+R(-.3,.3)+q*.21,r=R(2.5,max(4.3,c.r-1)),X=c.x+cos(a)*r,Z=c.z+sin(a)*r*.9;if(okAt(X,Z,.7)){p=[X,Z];break}}SPAWN.push({k:c.mob?c.mob[k]:ZN_[c.l][(i+k)%2],p,l:c.l,e:null,t:0,c})}});
 for(const l of[0,1,2,3,4,6,7,8])for(let i=0,n=0;i<9000&&n<(l>5?7:4);i++){const x=R(-HX,HX),z=R(-HX,HX);if(landAt(x,z)!==l||EDGE(x,z)>43||hypot(x,z-4)<27||hypot(x-CITY[0],z-CITY[1])<31||roadD(x,z)<10||!okAt(x,z,1.4)||CAMPS.some(c=>hypot(x-c.x,z-c.z)<13)||SPAWN.some(q=>hypot(x-q.p[0],z-q.p[1])<13)||beacons.some(b=>hypot(x-b.x,z-b.z)<12))continue;n++;SPAWN.push({k:ZN_[l][n%2],p:[x,z],l,e:null,t:0})}
 for(let i=0,n=0;i<12000&&n<26;i++){const x=R(-HX,HX),z=R(-HX,HX),l=landAt(x,z);if((n<9?l!==2:n<18?l!==6:l!==0&&l!==1)||EDGE(x,z)>43||hypot(x,z-4)<17||!okAt(x,z,1)||CAMPS.some(c=>hypot(x-c.x,z-c.z)<11)||SPAWN.some(q=>hypot(x-q.p[0],z-q.p[1])<(q.k==='deer'?3.5:9)))continue;n++;SPAWN.push({k:'deer',p:[x,z],l:0,e:null,t:0})}
@@ -3510,7 +3523,7 @@ const EXTRA_=(()=>{let lb=null,hz=0,said=0,wt=25,orb=null,st=null,gd=null,gT=R(1
   // сховки
   if(!out()){if(!st)mkS();S.sx=S.sx||{};let n=null,nd=15;for(const s of st)if(!S.sx[WLD+':'+s.i]){const d=hypot(s.x-P.x,s.z-P.z);if(d<nd){nd=d;n=s}}cr=cr||chestM();cr.visible=!!n;if(n){if(crI!==n.i){crI=n.i;cr.position.set(n.x,ground(n.x,n.z)-.12,n.z);cr.rotation.set(.12,n.i*1.3,-.1)}if(fr%16===0)spark(n.x+R(-.4,.4),ground(n.x,n.z)+.8,n.z+R(-.4,.4),0,R(.5,1.1),0,R(.3,.6),.9,[1,.92,.6],0);if(nd<1.7){S.sx[WLD+':'+n.i]=1;cr.visible=false;crI=-1;for(let k=0;k<24;k++){const a=R(6.3);spark(n.x,ground(n.x,n.z)+.5,n.z,cos(a)*R(.5,3),R(2,6),sin(a)*R(.5,3),.5,.9,[1,.85,.4],-6)}pillar('beam',n.x,n.z,1.6,5,.9,'#ffe08a');sfx('chest');coinAt(n.x,n.z,14+P.lv*2);gain(40+P.lv*10);if(R()<.6)chestIt(n.x,n.z,max(0,min(8,P.land)));const k=Object.keys(S.sx).filter(k=>k.startsWith(WLD+':')).length;toast(k>=5?'Усі сховки цієї землі знайдено!':'Забутий сховок! Знайдено тут: '+k);save()}}}else if(cr)cr.visible=false;
   // золотий олень: рідкісний гість
-  if(WLD!==2&&!out()){if(!gd){if((gT-=dt)<0){gT=20;if(!B&&P.cb<=0&&P.land>=0)for(let k=0;k<14;k++){const a=R(6.3),r=R(10,14),x=P.x+cos(a)*r,z=P.z+sin(a)*r;if(!okAt(x,z,1.2))continue;gd=spawn('deer',x,z,max(0,P.land));gd.n='Золотий олень';gd.v=5.1;gd.gl=time;gd.m.g.traverse(q=>{if(q.material===OUT.neu)q.material=OUT.eli});toast('Поруч золотий олень! Торкнись його й наздожени');break}}}
+  if(WLD!==2&&!out()){if(!gd){if((gT-=dt)<0){gT=20;if(!B&&P.cb<=0&&P.land>=0)for(let k=0;k<14;k++){const a=R(6.3),r=R(10,14),x=P.x+cos(a)*r,z=P.z+sin(a)*r;if(!okAt(x,z,1.2))continue;gd=spawn('deer',x,z,max(0,P.land),{plainCoat:1});gd.n='Золотий олень';gd.v=5.1;gd.gl=time;gd.m.g.traverse(q=>{if(q.material===OUT.neu)q.material=OUT.eli});toast('Поруч золотий олень! Торкнись його й наздожени');break}}}
    else if(gd.dead||gd.gone){gd=null;gT=R(420,720)}else{if(!alive(tgt)&&hypot(gd.x-P.x,gd.z-P.z)<4.5)tgt=gd;if(fr%3===0)spark(gd.x+R(-.5,.5),gd.y+R(.4,1.8),gd.z+R(-.5,.5),0,R(.2,.8),0,R(.25,.5),.7,[1,.84,.35],0);if(hypot(gd.x-P.x,gd.z-P.z)>48&&time-gd.gl>30){scene.remove(gd.m.g);gd.gone=1;gd.dead=1;const i=en.indexOf(gd);if(i>=0)en.splice(i,1);if(tgt===gd)tgt=null;gd=null;gT=R(300,600)}}}
   // рядок у вікні мапи
   if((uiT-=dt)<0)uiT=1}
@@ -4007,6 +4020,7 @@ function foeStep(e,dt,d,dp){const r=rol_(e);
  return null}
 
 function enemy(e,dt){const D=e.D;e.y=ground(e.x,e.z);if(e.bt)balStep(e,dt);if(e.boss&&e.bf===undefined)e.bf=BF[e.n]||0;if(e.fin){e.run=null;e.hid=0}
+ if(e.dead&&e.m.rig?.name==='meshGourdwarden'){const r=e.m.rig,g=e.m.g;if(!e.syn){e.syn=1;r.sync()}e.dead+=dt*1.55;const q=clamp(e.dead);r.lay('Death',Math.min(.999,q)*r.clip.Death.d,1);r.show(1);g.position.y=ground(e.x,e.z)-ss(.64,1,q)*.65*e.s;if(q>=1){scene.remove(g);e.gone=1}return}
  if(e.dead&&e.m.rig?.name==='sheepBranna'){
   // Use the original sheep's removal clock; animation changes no collision or rewards.
   const r=e.m.rig,g=e.m.g;if(!e.syn){r.sync();e.syn=1;g.rotation.x=g.rotation.z=0}e.dead+=dt*3.2;g.scale.setScalar(e.s);r.lay('Death',min(1,e.dead)*r.clip.Death.d,1);r.show(1);g.position.y=e.y;if(e.dead>=1){scene.remove(g);e.gone=1}return}
@@ -4047,7 +4061,21 @@ function brannaPose(e,dt,mv){
  if(a.clip!==n){a.clip=n;a.phase=0;a.blend=0}a.phase=(a.phase+dt)%r.clip[n].d;a.blend+=dt;
  g.rotation.x=g.rotation.z=0;g.scale.setScalar(e.s);r.lay(n,a.phase,1);r.show(a.blend>.18?1:1-Math.exp(-dt*20))
 }
-function beast(e,dt,mv,wu,lu){if(e.m.rig?.name==='sheepBranna')return brannaPose(e,dt,mv);if(e.D.hum)return human(e,dt,mv,wu,lu);if(e.fz>0){if(e.bb){e.bb.ox=e.x;e.bb.oz=e.z}return}beastBody(e,dt,mv,wu,lu,e.D)}
+function gourdPose(e,dt,mv,wu,lu){
+ const r=e.m.rig;if(e.fz>0)return;
+ let a=e.m.gourdMotion||(e.m.gourdMotion={clip:'Idle',time:e.ph%2.6,prevWind:false,prevLunge:0,hit:0,hitClock:0,follow:0});
+ const wind=wu>.005,impact=lu>.04&&lu>a.prevLunge+.02;a.prevLunge=lu;
+ if(e.hit>a.hit+.002)a.hitClock=.38;a.hit=e.hit;
+ if((a.prevWind&&!wind)||impact)a.follow=.62;
+ a.prevWind=wind;let n='Idle',t=null;
+ if(wind){n='Attack';t=wu*.47*aD(r,n)}
+ else if(a.follow>0){n='Attack';a.follow=Math.max(0,a.follow-dt);t=.48+(1-a.follow/.62)*.61}
+ else if(a.hitClock>0){n='Hit';t=.38-a.hitClock;a.hitClock=Math.max(0,a.hitClock-dt)}
+ else if(mv>.035)n=mv>.82?'Run':'Walk';
+ if(n!==a.clip){r.sync();a.time=0;a.clip=n}a.time=(a.time+dt)%aD(r,n);r.lay(n,t===null?a.time:Math.max(0,Math.min(aD(r,n),t)),Math.min(1,dt*18));r.show(1);
+ function aD(r,n){return r.clip[n].d}
+}
+function beast(e,dt,mv,wu,lu){if(e.m.rig?.name==='meshGourdwarden')return gourdPose(e,dt,mv,wu,lu);if(e.m.rig?.name==='meshyMara')return meshHumanoidPose(e,dt,mv,wu,lu);if(e.m.rig?.name==='sheepBranna')return brannaPose(e,dt,mv);if(e.D.hum)return human(e,dt,mv,wu,lu);if(e.fz>0){if(e.bb){e.bb.ox=e.x;e.bb.oz=e.z}return}beastBody(e,dt,mv,wu,lu,e.D)}
 function petStep(dt){if(!bond.step(dt)){return}const p=pet;p.cd-=dt;let mv=0;
  if(p.leap>0&&alive(p.tg)){p.leap+=dt*2.9;const k=min(1,p.leap);p.x=mix(p.lx,p.tg.x,k);p.z=mix(p.lz,p.tg.z,k);p.hop=sin(k*PI)*1.9;turnTo(p,p.tg.x,p.tg.z,.5);if(k>=1){p.leap=0;p.hop=0;FXC.h_paw(p.x,p.z);for(const e of en)if(!e.dead&&hypot(e.x-p.x,e.z-p.z)<2.4+e.r){e.stun=e.boss?.4:1.4;e.taunt=4;hurtE(e,P.dm*1.7*P.pet*(P.petK||1)*(p.fz>0?1.8:1),'#ffc78a',3,e.x-p.x,e.z-p.z)}if(tl('p4')){blaze(p.x,p.z,1.9);areas.push({k:'lava',el:'fire',x:p.x,z:p.z,r:2,t:2.6,tk:.5,d:P.dm*.3*P.pet});sfx('ignite',{x:p.x,z:p.z,v:.7})}shake=max(shake,.13);sfx('crit',{x:p.x,z:p.z});p.x+=R(-.6,.6);p.z+=.7;p.cd=.6}}
  else{p.leap=0;p.hop=max(0,p.hop-dt*6);if(!alive(p.tg)||dist(p.tg,P)>13){p.tg=alive(tgt)&&tgt.st!=='idle'?tgt:null;if(!p.tg)for(const e of en)if(!e.dead&&(e.st==='chase'||e.st==='wind')&&dist(e,P)<9){p.tg=e;break}}
@@ -5839,7 +5867,7 @@ let vnT=0;function world(dt){
  const sp=min(1,hypot(P.vx,P.vz)/P.spd);if(P.spin>0||P.charge){}else if(P.atk>0){let d=P.face-P.a;d=Math.atan2(sin(d),cos(d));P.a+=d*min(1,dt*22)}else if(l>0){let d=Math.atan2(ix,iz)-P.a;d=Math.atan2(sin(d),cos(d));P.a+=d*(1-Math.exp(-dt*14))}
  const y=ground(P.x,P.z),hg=hero.g;hg.position.set(P.x,abs(hg.position.y-y)>1?y:mix(hg.position.y,y,1-Math.exp(-dt*18)),P.z);hg.rotation.y=P.a;hero.ph+=sp*dt*11.5;hero.aim=max(0,hero.aim-dt);hero.sw=max(0,hero.sw-dt);hero.cs=max(0,hero.cs-dt);if(P.hop>0){P.hop-=dt;hg.position.y=y+sin(P.hop/.22*PI)*.7}skStep(dt);pose(hero,time,sp);wearStep(cls,dt,time);lanStep(S.eq.l,dt,time);hero.hit=max(0,(hero.hit||0)-dt);look_(hero,hero.hit>0?'hitR':'hero');
  if(cls==='hunter')petStep(dt);areaStep(dt);lootStep(dt);DGN.step();WL.step(dt);LIT_.step(dt);
- for(const s of SPAWN){if(s.e&&s.e.gone){s.e=null;s.t=s.wb?420:90}if(!s.e){s.t-=dt;const d=hypot(s.p[0]-P.x,s.p[1]-P.z),qb=s.wb&&s.l===6&&qAt('track',1);if(qb)s.t=min(s.t,5);if(s.t<=0&&d<34&&(d>24||!s.ini||qb)){s.ini=1;if(s.cave===2&&flag.caveBoss){s.t=1e9;continue}s.e=spawn(s.k,s.p[0],s.p[1],s.l,s.o||(!s.cave&&!KIND[s.k].neu&&R()<balElite()&&P.lv>3?{el:1}:{}));s.e.wb=s.wb;s.e.sp=s;if(s.cave===2)s.e.cave=1}}else if(!s.e.dead&&hypot(s.e.x-P.x,s.e.z-P.z)>42){scene.remove(s.e.m.g);s.e.dead=s.e.gone=1;if(bossE===s.e)bossE=null;s.e=null;s.t=0}}
+ for(const s of SPAWN){if(s.e&&s.e.gone){s.e=null;s.t=s.wb?420:90}if(!s.e){s.t-=dt;const d=hypot(s.p[0]-P.x,s.p[1]-P.z),qb=s.wb&&s.l===6&&qAt('track',1);/* nearby Meshy habitats only */if(!verdantLoading&&s.k==='deer'&&d<60)prepareVerdant();if(!gourdQueued&&s.k==='pumpkin'&&d<60){gourdQueued=true;prepareGourd()}if(qb)s.t=min(s.t,5);if(s.t<=0&&d<34&&(d>24||!s.ini||qb)){s.ini=1;if(s.cave===2&&flag.caveBoss){s.t=1e9;continue}s.e=spawn(s.k,s.p[0],s.p[1],s.l,s.o||(!s.cave&&!KIND[s.k].neu&&R()<balElite()&&P.lv>3?{el:1}:{}));s.e.wb=s.wb;s.e.sp=s;if(s.cave===2)s.e.cave=1}}else if(!s.e.dead&&hypot(s.e.x-P.x,s.e.z-P.z)>42){scene.remove(s.e.m.g);s.e.dead=s.e.gone=1;if(bossE===s.e)bossE=null;s.e=null;s.t=0}}
  for(const e of en){const d=hypot(e.x-P.x,e.z-P.z);e.m.g.visible=d<24&&!e.hid;if(d<26||e.boss)enemy(e,dt);else if(e.add)e.gone=1,scene.remove(e.m.g)}
  for(let i=en.length;i--;)if(en[i].gone){freeE(en[i]);en.splice(i,1)}
  hazStep(dt);
@@ -6057,7 +6085,7 @@ AR.rank=()=>rankOf(best());AR.rung=rung;AR.info=info;AR.CD=CD;
 /* крива сили щабля: не лінійна, з неї рахується удар */
 const power=n=>Math.pow(1.08,max(0,min(n,30)-10))*Math.pow(1.10,max(0,min(n,60)-30))*Math.pow(1.12,max(0,n-60));AR.power=power;
 const OM={},kindL=(b,t)=>{const k='arL'+b+'_'+t;if(!KIND[k]){const q=RV[b];KIND[k]={...base,n:q.n,...q.k,rig:[q.k.rig[0],{...q.k.rig[1],mix:[TINT[t][0],.40]}],wu:max(q.k.wu||base.wu,.37)}}return k};
-const outline=(e,c)=>{const m=OM[c]||(OM[c]=outMat(c));e.m.g.traverse(q=>{if(q.isMesh&&(q.material===OUT.foe||q.material===e.om))q.material=m});e.om=m};
+const outline=(e,c)=>{const m=OM[c]||(OM[c]=outMat(c));e.m.g.traverse(q=>{if(q.isMesh&&q.material?.userData?.meshyLine)q.material=meshHumanoidLine(c);else if(q.isMesh&&(q.material===OUT.foe||q.material===e.om))q.material=m});e.om=m};
 const arm=(e,w)=>{if(!w)return;const m=new T.Mesh(wGeo(w),M.actor),g=e.m.rig.id.GripR??e.m.rig.id.DigitsR;m.userData.n='osword';m.scale.setScalar(w[2]);m.castShadow=!phone;m.frustumCulled=false;e.m.rig.bones[g].add(m)};
 /* довжину бою тримаємо в межах 40-150 с (базу ватажка дає balSet), складність росте ударом, темпом і умовами */
 const dmgUp=(M_,n,from,k)=>min(2.6,Math.pow(M_,.55))*(1+max(0,n-from)*k);
