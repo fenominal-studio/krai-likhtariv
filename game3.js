@@ -6,7 +6,7 @@ const WLD=3;
 T.ColorManagement.enabled=false;
 // земля живе, доки її не змінить інша: усі глобальні слухачі знімаються разом
 const AB_=new AbortController(),addEventListener=(t,f,o)=>self.addEventListener(t,f,{...(typeof o==='object'?o:{}),signal:AB_.signal});self.__dead=0;const LIFE={dead:0};
-const PICK_FACES=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='faces21.webp?2'});
+const PICK_FACES=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='faces21.webp?3'});
 const PKF=fetch('pack.json?v=881879b1f802').then(r=>r.json()),RGF=fetch('rigs.txt?v=172e8c335b98').then(r=>{if(!r.ok)throw Error('моделі не завантажились');return r.text()}),BSTF=fetch('beasts3.gz?v=d13e7f1b316c').then(r=>{if(!r.ok)throw Error('beasts');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).catch(()=>0),BSTI=new Promise(a=>{const i=new Image();i.onload=()=>i.decode().then(()=>a(i),()=>a(i));i.onerror=()=>a(0);i.src='beasts3.webp?v=20dc731df0ab'}),KITF=fetch('kit3.gz?v=67395eb3fc48').then(r=>{if(!r.ok)throw Error('kit');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).catch(()=>0),KITI=new Promise(a=>{const i=new Image();i.onload=()=>i.decode().then(()=>a(i),()=>a(i));i.onerror=()=>a(0);i.src='kit3.webp?v=ff74f584c996'}),SKI=new Image(),AMF=fetch('amethyst.fit.gz?1').then(r=>{if(!r.ok)throw Error('amethyst');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}),STF=fetch('strider.fit.gz?1').then(r=>{if(!r.ok)throw Error('strider');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}),WDFT=fetch('wanderer.fit.gz?3').then(r=>{if(!r.ok)throw Error('wanderer');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}),WDSK=new Image();WDFT.catch(()=>0);WDSK.src='wanderer.skin.webp?5';AMF.catch(()=>0);STF.catch(()=>0);SKI.src='skins.webp?v=930b2db4e142';
 const LTIP=['Стань до ворога боком: червоне коло показує, куди він ударить.','Руда йде на зброю, шкури на броню, срібнолист на зілля. Усе це робиться в майстерні.','Кожен рівень дає очко талантів. Останній талант у гілці міняє саму здібність.','Біля багаття здоров’я повертається повністю.','Побий горщики: у них трапляються мідяки.','Авторежим можна налаштувати: що робити, коли пити зілля, чи майструвати речі.','Ватажки лишають серця. Без них не зробити майстерної речі.','З риби виходить юшка: повне здоров’я і сила на три хвилини.'];let lti=Math.floor(Math.random()*LTIP.length);const bootTouch=matchMedia('(pointer:coarse)').matches||location.hash==='#phone';const ld_=(v,t)=>{const b=document.getElementById('lb'),e=document.getElementById('lp');b.classList.add('go');b.firstChild.style.transform=`scaleX(${v})`;e.dataset.progress=Math.round(v*100)+'%';e.textContent=t;document.getElementById('lh').textContent=LTIP[lti++>>1&7];return new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(f,0)));setTimeout(f,bootTouch?180:700)})},tick_=v=>{if(v){document.getElementById('lb').firstChild.style.transform=`scaleX(${v})`;document.getElementById('lp').dataset.progress=Math.round(v*100)+'%'}return new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};requestAnimationFrame(()=>setTimeout(f,0));setTimeout(f,bootTouch?80:400)})};await ld_(.2,'Малюємо землю й річку…');
 // touch — керування пальцями; phone — легка графіка: телефони й слабші відеокарти комп'ютерів; GQ: 0 легка, 1 легка зі згладжуванням, 2 повна
@@ -235,6 +235,12 @@ const FS=`
 #if defined(ACTOR)||defined(KIT)
 uniform sampler2D tS;
 #endif
+#ifdef KNT
+uniform vec3 uKG;
+#ifdef KNN
+uniform sampler2D tK;
+#endif
+#endif
 #ifdef PNT
 #define RK .30
 #else
@@ -279,7 +285,14 @@ void main(){vec4 bk_=vec4(1.);
  #ifdef BST
  bk_=texture2D(tS,vU);base*=bk_.rgb;
  #else
+ #ifdef KNT
+ vec4 k4_=texture2D(tS,vU);base=k4_.rgb;float mt_=clamp((1.-k4_.a)*1.62,0.,1.);
+ #ifdef KNN
+ {vec3 q1_=dFdx(vW),q2_=dFdy(vW),nx_=texture2D(tK,vU).xyz*2.-1.;vec2 s1_=dFdx(vU),s2_=dFdy(vU);vec3 a_=cross(q2_,N),b_=cross(N,q1_),T_=a_*s1_.x+b_*s2_.x,B_=a_*s1_.y+b_*s2_.y;float d_=max(dot(T_,T_),dot(B_,B_)),k_=d_==0.?0.:inversesqrt(d_);N=normalize(T_*(nx_.x*k_)-B_*(nx_.y*k_)+N*max(.2,nx_.z));}
+ #endif
+ #else
  {vec3 k=texture2D(tS,vU).rgb;if(vU.x>.0003)base*=k;}
+ #endif
  #endif
 
  #ifdef PNT
@@ -377,7 +390,7 @@ vec2 p=vW.xz;float al=1.,lava=0.;vec3 lv=vec3(0.);
  #endif
  #endif
  vec3 col=base*mix(uSh,uLi,l);
- #if !defined(GROUND)&&!defined(WATERP)&&!defined(LEAF)&&!defined(UPN)&&!defined(PLEAF)&&!defined(BST)&&!defined(KIT)
+ #if !defined(GROUND)&&!defined(WATERP)&&!defined(LEAF)&&!defined(UPN)&&!defined(PLEAF)&&!defined(BST)&&!defined(KIT)&&!defined(KNT)
  float nl2=dot(N,uSun);col*=1.+.13*smoothstep(.62,.72,nl2+(b.g-.5)*.2)*l-.10*(1.-smoothstep(-.35,-.1,nl2+(b.g-.5)*.2));
  float e=min(vE.x,min(vE.y,vE.z)),ew=.026+.02*b.r,aa=fwidth(e)+.012;float eh=(1.-smoothstep(ew,ew+aa,e))*smoothstep(.2,.42,b.g+.2)*(.35+.65*l);
  col=mix(col,col*1.34+.07,eh*.8);
@@ -391,12 +404,19 @@ vec2 p=vW.xz;float al=1.,lava=0.;vec3 lv=vec3(0.);
  #if defined(BST)||defined(KIT)
  col=mix(col,bk_.rgb*1.12,clamp((1.-bk_.a)*2.,0.,1.));
  #else
+ #ifndef KNT
  col=mix(col,vC*1.12,vG);
+ #endif
  #endif
  #ifdef FOE
  col=col*1.14+base*.12;
  #endif
  #ifdef ACTOR
+ #ifdef KNT
+ {vec3 V_=normalize(cameraPosition-vW),R_=reflect(-V_,N);float nv_=max(0.,dot(N,V_)),sk_=smoothstep(.30,.95,R_.y*.5+.5),sp_=pow(max(0.,dot(R_,uSun)),mix(7.,26.,mt_))*(.25+.75*l),fr_=pow(1.-nv_,3.);vec3 en_=mix(uSh*.62,uLi*1.12,sk_);float lm_=dot(base,vec3(.3,.55,.15));
+ col=mix(col,(base*1.42+lm_*.10)*en_*(.42+.58*l),mt_*.66);col+=uLi*(sp_*(mt_*.62+.035)*(base*.7+.3)+fr_*(.10+.16*mt_)*sk_*(base*.5+.25));
+ col+=base*smoothstep(.34,.62,base.r-max(base.g,base.b)*1.5)*1.1;if(uKG.r>.001)col+=uKG*(pow(1.-nv_,2.2)*1.05+.05);}
+ #endif
  col+=vec3(.55,.75,.85)*pow(1.-max(0.,dot(N,vec3(0.,.70,.71))),2.5)*(.22+.35*uDk)*RK;col=mix(col,1.-.34*exp(-(col-.66)/.34),step(.66,col));
  #ifdef GEAR
  {float gl=dot(vGl,vec3(1.)),f=1.-max(0.,dot(N,normalize(cameraPosition-vW)));col=col*1.07+smoothstep(.42,.92,f)*(.42+.58*max(0.,N.y*.7+.3))*mix(vec3(.30,.32,.36),vec3(.34,.44,.60),uDk);if(gl>.01){col=mix(col,col*.45+vGl/gl*dot(col,vec3(.75)),min(.42,gl*.22));col+=vGl*(pow(f,2.2)*1.05+.05);}}
@@ -488,6 +508,12 @@ const FSL=GUV+`
 #if defined(ACTOR)||defined(KIT)
 uniform sampler2D tS;
 #endif
+#ifdef KNT
+uniform vec3 uKG;
+#ifdef KNN
+uniform sampler2D tK;
+#endif
+#endif
 #ifdef PNT
 #define RK .30
 #else
@@ -560,7 +586,14 @@ ${self.__aa===false?`if(al<.99){float t=.46+(texture2D(tN,vec2(vW.x+vW.z*.35,vW.
  #ifdef BST
  bk_=texture2D(tS,vU);base*=bk_.rgb;
  #else
+ #ifdef KNT
+ vec4 k4_=texture2D(tS,vU);base=k4_.rgb;float mt_=clamp((1.-k4_.a)*1.62,0.,1.);
+ #ifdef KNN
+ {vec3 q1_=dFdx(vW),q2_=dFdy(vW),nx_=texture2D(tK,vU).xyz*2.-1.;vec2 s1_=dFdx(vU),s2_=dFdy(vU);vec3 a_=cross(q2_,N),b_=cross(N,q1_),T_=a_*s1_.x+b_*s2_.x,B_=a_*s1_.y+b_*s2_.y;float d_=max(dot(T_,T_),dot(B_,B_)),k_=d_==0.?0.:inversesqrt(d_);N=normalize(T_*(nx_.x*k_)-B_*(nx_.y*k_)+N*max(.2,nx_.z));}
+ #endif
+ #else
  {vec3 k=texture2D(tS,vU).rgb;if(vU.x>.0003)base*=k;}
+ #endif
  #endif
 
  #ifdef PNT
@@ -593,7 +626,13 @@ vec2 bu=abs(N.y)>.62?vW.xz*.16:vec2(vW.x*.8+vW.z*.6,vW.y*1.3)*.15;
  l=max(l,.42+.3*smoothstep(-.2,.5,nl));base=base*1.18+.035;
  #endif
  #endif
-col=base*(mix(uSh,uLi,l)+vA*1.2);col*=1.+.16*smoothstep(.5,.8,nl)*l;col+=vec3(.55,.75,.85)*pow(1.-max(0.,dot(N,vec3(0.,.70,.71))),2.5)*(.20+.30*uDk)*RK;col=mix(col,1.-.34*exp(-(col-.66)/.34),step(.66,col));
+col=base*(mix(uSh,uLi,l)+vA*1.2);col*=1.+.16*smoothstep(.5,.8,nl)*l;
+ #ifdef KNT
+ {vec3 V_=normalize(cameraPosition-vW),R_=reflect(-V_,N);float nv_=max(0.,dot(N,V_)),sk_=smoothstep(.30,.95,R_.y*.5+.5),sp_=pow(max(0.,dot(R_,uSun)),mix(7.,26.,mt_))*(.25+.75*l),fr_=pow(1.-nv_,3.);vec3 en_=mix(uSh*.62,uLi*1.12,sk_);float lm_=dot(base,vec3(.3,.55,.15));
+ col=mix(col,(base*1.42+lm_*.10)*en_*(.42+.58*l),mt_*.66);col+=uLi*(sp_*(mt_*.62+.035)*(base*.7+.3)+fr_*(.10+.16*mt_)*sk_*(base*.5+.25));
+ col+=base*smoothstep(.34,.62,base.r-max(base.g,base.b)*1.5)*1.1;if(uKG.r>.001)col+=uKG*(pow(1.-nv_,2.2)*1.05+.05);}
+ #endif
+ col+=vec3(.55,.75,.85)*pow(1.-max(0.,dot(N,vec3(0.,.70,.71))),2.5)*(.20+.30*uDk)*RK;col=mix(col,1.-.34*exp(-(col-.66)/.34),step(.66,col));
  #ifdef GEAR
  {float gl=dot(vGl,vec3(1.)),f=1.-max(0.,dot(N,normalize(cameraPosition-vW)));col=col*1.07+smoothstep(.42,.92,f)*(.42+.58*max(0.,N.y*.7+.3))*mix(vec3(.30,.32,.36),vec3(.34,.44,.60),uDk);if(gl>.01){col=mix(col,col*.45+vGl/gl*dot(col,vec3(.75)),min(.42,gl*.22));col+=vGl*(pow(f,2.2)*1.05+.05);}}
  #endif
@@ -626,7 +665,9 @@ col=base*(mix(uSh,uLi,l)+vA*1.2);col*=1.+.16*smoothstep(.5,.8,nl)*l;col+=vec3(.5
  #if defined(BST)||defined(KIT)
  col=mix(col,bk_.rgb*1.12,clamp((1.-bk_.a)*2.,0.,1.));
  #else
+ #ifndef KNT
  col=mix(col,vC*1.12,vG);
+ #endif
  #endif
  #endif
  #if !defined(FLAT)&&!defined(ACTOR)
@@ -2853,6 +2894,57 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
   p.post=function(t,dt){const S_=!!WO.spear?.s;this.pads15[0].visible=!S_;const on=cls==='spear'&&P.stm>0&&this.g.parent===scene;if(on||this.gl15){const f=.30+.30*abs(sin(t*13)*sin(t*7.3));U.uGl.value.forEach((v,i)=>i<5&&on&&v.set(f*.25,f*.75,f*1.1));this.gl15=on;if(!on)glSet(S.eq)}};
   p.pose=pose_}}
 }
+/* ============ ЛИЦАРІ: воїн і темний паладин — готові моделі автора гри ============
+   Тіло, рухи, тканина й зброя живуть у knights.js. Файл лицаря довантажується, коли обирають його клас;
+   доти (і якщо файл не дійшов) стоїть старий герой, тож гра не чекає й не ламається. */
+const KN_={f:{warrior:{u:'lycar1.kn.gz?v=77af10a041',n:'lycar1.nor.webp?v=08ea1afa88',c:'sw',s:1.30},dark:{u:'lycar2.kn.gz?v=82ef719dfa',n:'lycar2.nor.webp?v=737b004c9b',c:'ew',s:1.24}},j:{},
+ mats(tx,nr){const u={...U,tS:{value:tx},tK:{value:nr},uKG:{value:V(0,0,0)}},mk=d=>mat({ACTOR:1,PNT:1,KNT:1,...(nr?{KNN:1}:{}),...d},{uniforms:u}),h=k=>({HIT:M[k].defines.HIT});const o={hero:mk({}),hitW:mk(h('hitW')),hitI:mk(h('hitI')),hitR:mk(h('hitR')),u};o.foe=o.actor=o.hero;return o},
+ load(k){return this.j[k]||(this.j[k]=(async()=>{try{const f=this.f[k],m=this.m||(this.m=await import('./knights.js?v=1fba04168f')),K=await m.readKnight(f.u);let nr=null;if(!phone)try{const i=new Image();i.src=f.n;await i.decode();nr=wTex(i);nr.anisotropy=2}catch{}
+   if(!K.col)throw Error('фарба');if(LIFE.dead)return 0;const p=this.up(k,K,nr);try{if(rd.compileAsync)await Promise.race([rd.compileAsync(p.g,cam,scene),new Promise(r=>setTimeout(r,2500))])}catch{}return 1}catch(e){console.warn('Лицар: запасний вигляд',e);this.j[k]=null;return 0}})())},
+ // той самий герой гри, але з новим тілом
+ up(k,K,nr){const p=HERO[k],f=this.f[k],m=this.m,cf=m.KCF[f.c],H=K.H,sc=f.s,tx=wTex(K.col);tx.premultiplyAlpha=false;const mm=this.mats(tx,nr),was=p.lk||'hero',old=[...p.g.children];
+  const bones=H.n.map((n,i)=>{const b=new T.Bone();b.name=n;b.position.fromArray(H.t[i]);return b}),id={};H.n.forEach((n,i)=>id[n]=i);H.b.forEach((q,i)=>q>=0&&bones[q].add(bones[i]));
+  const g=m.knightGeo(T,K.body),me=(G,c=1)=>{const o=new T.Mesh(G,mm.hero);o.mm=mm;o.castShadow=!phone;o.receiveShadow=!!c;o.frustumCulled=false;return o},mesh=new T.SkinnedMesh(g,mm.hero);mesh.mm=mm;mesh.add(bones[0]);mesh.bind(new T.Skeleton(bones,H.n.map((_,i)=>new T.Matrix4().fromArray(K.ib,i*16))),new T.Matrix4());mesh.frustumCulled=false;mesh.castShadow=!phone;mesh.receiveShadow=true;
+  const r={name:'Knight',mesh,bones,nm:H.n,id,NB:H.n.length,clip:{},G:{h:{n:H.n,b:H.b,t:H.t},og:g}},b=mkBody(r,sc,{wr:1.5,bob:.85,lean:13});
+  b.wR={m:null,q0:wAxes([0,1,0],[1,0,0]),ax:V(0,1,0),Q:new T.Quaternion(),P:V()};
+  const sw=me(m.knightMir(T,K.sw)),sh=K.sh?me(m.knightGeo(T,K.sh)):null,A0=HB[k].act,B=HB[k];
+  for(const o of old)p.g.remove(o);p.g.scale.setScalar(sc);p.g.add(mesh,sw);if(sh)p.g.add(sh);
+  Object.assign(p,{r,b,kn:1,ms:sh?[mesh,sw,sh]:[mesh,sw],lk:'',sw18:sw,sh18:sh,sl18:[H.sw.y[1]*.12,H.sw.y[1]],R:new m.Knight(K,cf),H,mmk:mm,pose:this.pose,post:null,pre:null,act:this.act,cut:0,mv:null,mt:0,
+   B:{idle:B.idle,guard:B.guard,act:{cry:A0.cry,draw:A0.draw,sheath:A0.sheath,flip:A0.flip,toss:A0.toss,...cf.act}},vf:0,vl:0,af:0,al:0,tr:0,pa:null,lo:0,ext:new Float32Array(3),
+   dress(){},ol18(){},look18:()=>0,need21:()=>Promise.resolve(),wear(s,it){this.eq[s]=it||null},arm21(it){this.it21=it||null;KN_.blade(this,it)},dk:'лицар'});
+  p.gq=new T.Quaternion().fromArray(H.sw.q);p.gp=V(...H.sw.p);p.arm21(p.it21||p.eq?.w||null);look_(p,was);return p},
+ // знайдений меч міняє відтінок сталі, рідкісний світиться
+ blade(p,it){const c=it&&it.r>=3?col(RC[it.r]||'#ffffff'):null;p.gc=c},
+ act(n,ts=1){if(n==='roll'&&this.k==='dark')n='dashf';const K=this.B.act[n];if(!K||this.mv==='die')return;if(this.mv)this.cut=.09;this.b.from.set(this.b.out);const F=this.b.from;for(const c of[BC.hp,BC.cp,BC.np])F[c]=Math.atan2(sin(F[c]),cos(F[c]));this.mv=n;this.K=K;this.ts=ts;this.mt=0;if(!SOFT_.has(n)&&n!=='roll'&&n!=='flip')this.arm=1},
+ pose(t,v){let dt=t-this.lt;this.lt=t;const snap=dt<0||dt>.25;if(snap)dt=0;const b=this.b,B=this.B,k=this.k,R_=this.R,me=cls===k,spin=me&&P.spin>0,ram=me&&!!P.charge,dead=me&&!!P.dead;
+  if(me){if(dead){if(this.mv!=='die')this.act('die')}else{if(this.mv==='die'){this.mv=null;this.cut=.3}
+   if(!(this.mv&&this.mt===0)&&!snap){if(this.sw>this.psw+.05&&!spin)this.act(this.sd>0?'cut':'back');else if(this.it>this.pit+.3&&this.cb<.4)this.act(actIO?.node||this.low?'pick':'use')}}}
+  this.psw=this.sw;this.pai=this.aim;this.pcs=this.cs;if(this.it>0)this.it-=dt;this.pit=this.it;
+  const want=me&&!dead&&(P.cb>0||spin||ram||this.mv&&!SOFT_.has(this.mv)&&this.mv!=='roll'&&this.mv!=='flip');this.cb+=((want?1:0)-this.cb)*(1-Math.exp(-dt*(want?12:5)));if(snap)this.cb=want?1:0;
+  if(want&&!this.arm){this.arm=0;if(!this.mv)this.act('draw');if(this.mt>.10||this.mv!=='draw')this.arm=1}else if(!want&&this.arm&&!this.mv)this.act('sheath');if(this.mv==='sheath'&&this.mt>.38)this.arm=0;this.aw+=(this.arm-this.aw)*(1-Math.exp(-dt*26));if(snap)this.aw=this.arm;
+  if(this.hs>0)this.hs-=dt;if(this.mv){this.mt+=dt*(this.hs>0?.12:this.ts||1);const e=this.K.at(-1)[0];if(this.mt>e){if(this.mv==='die')this.mt=e;else this.mv=null}}
+  // швидкість у власних метрах; ривок і таран не розганяють крок до смішного
+  let vx=0,vz=0,a=me?P.a:0;if(me&&v>.01&&!dead){vx=P.vx;vz=P.vz;if(hypot(vx,vz)<.1){const V_=v*P.spd*1.35;vx=sin(a)*V_;vz=cos(a)*V_}}if(ram){vx=sin(a)*10;vz=cos(a)*10}if(spin)vx=vz=0;let sp=hypot(vx,vz);const q=min(1,10.5/(sp||1))/b.sc;vx*=q;vz*=q;sp*=q;
+  let dr=sp>.05?Math.atan2(vx,vz)-a:0,back=0;dr=Math.atan2(sin(dr),cos(dr));if(abs(dr)>2.0){back=1;dr=Math.atan2(-sin(dr),-cos(dr))}
+  const c=cos(a),s=sin(a),f0=this.vf,l0=this.vl,e1=1-Math.exp(-dt*16),e2=1-Math.exp(-dt*9);this.vf+=(vx*s+vz*c-this.vf)*e1;this.vl+=(vx*c-vz*s-this.vl)*e1;if(dt>0){this.af+=(clamp((this.vf-f0)/dt,-22,22)-this.af)*e2;this.al+=(clamp((this.vl-l0)/dt,-22,22)-this.al)*e2;let d=this.pa===null||spin?0:a-this.pa;d=Math.atan2(sin(d),cos(d));this.tr+=(clamp(d/dt,-9,9)-this.tr)*e2}this.pa=a;if(snap)this.vf=this.vl=this.af=this.al=this.tr=0;
+  bodySpring(b,dt);const rf=b.rx*s+b.rz*c,rl=b.rx*c-b.rz*s,i={v:sp,dir:dr,back,cb:this.cb,x:this.g.position.x,z:this.g.position.z,a:this.g.rotation.y,sc:b.sc,snap,cut:this.cut,dy:b.sq*.9,pitch:clamp(this.af*.0085,-.12,.15)+b.rec*.9*rf,roll:clamp(-this.tr*sp*.0095-this.al*.007,-.20,.20)-b.rec*.6*rl};this.cut=0;
+  // погляд на ворога
+  let lk=0;if(me&&this.cb>.4&&alive(tgt)&&!spin&&!FULL_.has(this.mv)){let d=Math.atan2(tgt.x-P.x,tgt.z-P.z)-P.a;d=Math.atan2(sin(d),cos(d));lk=abs(d)<2.2?clamp(d,-1.0,1.0)*this.cb*(this.mv?.35:.8):0}this.lo+=(lk-this.lo)*(1-Math.exp(-dt*9));i.look=this.lo;i.nod=(k==='warrior'?-.19:-.05)*this.cb*(this.mv?.4:1);
+  let ext=null;if(spin){i.act={clip:'heavy',t:1,d:9,w:[[0,1.24],[9,1.24]],full:1,fi:0,hold:1}}
+  else if(this.mv){const K=this.K;i.act=K.clip?{...K,t:this.mt}:{clip:null,t:this.mt,d:K.at(-1)[0],fi:.07,fo:.14,full:FULL_.has(this.mv)};i.air=K.air||this.mv==='flip'||this.mv==='die';
+   if(!K.clip){const S=bmix(this.p2,B.idle,B.guard,this.cb),O=actPose(b,K,this.mt,S,this.p4);b.out.set(O);b.A.fill(0);bodySolve(b,O);ext=o=>{const mb=R_.mb;for(let j=0;j<mb.length;j++){const D=b.D[mb[j]];o.Q[j*4]=D.x;o.Q[j*4+1]=D.y;o.Q[j*4+2]=D.z;o.Q[j*4+3]=D.w}const h=b.X[mb[0]];o.h[0]=h.x;o.h[1]=h.y;o.h[2]=h.z}}}
+  if(!ext)bmix(b.out,B.idle,B.guard,this.cb);
+  R_.step(i,dt,ext);R_.apply(this.r.bones);KN_.arms(this,t,dt,me);
+  const on=me&&k==='dark'&&P.dmn>0&&this.g.parent===scene?1:0;this.dm15=(this.dm15||0)+(on-(this.dm15||0))*(1-Math.exp(-dt*7));if(k==='dark'){const f=(.75+.25*sin(t*9))*this.dm15;this.mmk.u.uKG.value.set(f*(P.dmu?1.15:.95),f*.10,f*(P.dmu?.16:.34))}},
+ // меч і щит: за спиною чи в руках
+ arms(p,t,dt,me){const R_=p.R,D=R_.D,X=R_.P,id=p.r.id,q1=kq_[0],q2=kq_[1],q3=kq_[2],v1=kv_[0],v2=kv_[1],c=id.Chest,h=id.HandR,k=EZ.s(clamp(p.aw)),S_=KNB[p.k];
+  q1.fromArray(D,h*4);v1.copy(p.gp).applyQuaternion(q1);v1.x+=X[h*3];v1.y+=X[h*3+1];v1.z+=X[h*3+2];q1.multiply(p.gq);q2.fromArray(D,c*4);v2.copy(S_.p).applyQuaternion(q2);v2.x+=X[c*3];v2.y+=X[c*3+1];v2.z+=X[c*3+2];q2.multiply(S_.q).slerp(q1,k);v2.lerp(v1,k);p.sw18.quaternion.copy(q2);p.sw18.position.copy(v2);p.b.wR.Q.copy(q2);p.b.wR.P.copy(v2);
+  if(p.sh18){const f=id.ForeL,j=id.HandL,g=p.H.sh.g,n=kv_[2],d=kv_[3],u=kv_[4],x=kv_[5],kk=EZ.s(clamp(p.aw*1.5-.5));q1.fromArray(D,f*4);d.set(0,-1,0).applyQuaternion(q1);n.set(1,0,0).applyQuaternion(q1);u.set(0,1,0).addScaledVector(d,-.35);u.addScaledVector(n,-u.dot(n)).normalize();x.crossVectors(u,n);q3.setFromRotationMatrix(bM.makeBasis(x,u,n));v1.set(g[0]*.3,g[1]*.3,g[2]).applyQuaternion(q3).multiplyScalar(-1).addScaledVector(d,.06);v1.x+=X[j*3];v1.y+=X[j*3+1];v1.z+=X[j*3+2];
+   q2.fromArray(D,c*4);v2.copy(S_.sp).applyQuaternion(q2);v2.x+=X[c*3];v2.y+=X[c*3+1];v2.z+=X[c*3+2];q2.multiply(S_.sq).slerp(q3,kk);v2.lerp(v1,kk);p.sh18.quaternion.copy(q2);p.sh18.position.copy(v2)}}};
+const kq_=Array.from({length:4},()=>new T.Quaternion()),kv_=Array.from({length:8},()=>V()),kBk=(y,x)=>{y=V(...y).normalize();x=V(...x);x.addScaledVector(y,-x.dot(y)).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,x.clone().cross(y)))},
+ KNB={warrior:{p:V(-.19,.33,-.235),q:kBk([.50,-.862,-.045],[.862,.50,0])},dark:{p:V(-.235,.36,-.315),q:kBk([.47,-.88,-.04],[.88,.47,0]),sp:V(.02,-.06,-.40),sq:kBk([0,1,.06],[-1,0,0])}};
+/* поки лицар не дійшов, героя підміняє старий мандрівник: чекаємо файл там, де гра й так чекала обладунок */
+for(const k of['warrior','dark']){const p=HERO[k],n0=p?.need21;if(!p)continue;p.knf=1;p.need21=async()=>{if(await KN_.load(k))return;return n0?.call(p)}}
 /* удар відчувається: коротка зупинка в мить влучання */
 const heroStop=(s=.055)=>{if(hero.mv)hero.hs=s};
 
@@ -3663,7 +3755,7 @@ const domeU={uT:U.uT,tF:{value:VX.tF},tQ:{value:VX.tQ},k:{value:0},c:{value:new 
 const TRN=11,TRS=12,trV=(TRN+1)*2*24,trP=new Float32Array(trV*3),trC=new Float32Array(trV*4),trG=new T.BufferGeometry(),trI=[];trG.setAttribute('position',new T.BufferAttribute(trP,3));trG.setAttribute('aC',new T.BufferAttribute(trC,4));for(let q=0;q<=TRN;q++)for(let i=0;i<23;i++){const b=(q*24+i)*2;trI.push(b,b+1,b+2,b+1,b+3,b+2)}trG.setIndex(trI);{const E=new Float32Array(trV).fill(-1);for(let i=0;i<48;i++)E[i]=i&1;trG.setAttribute('aE',new T.BufferAttribute(E,1))}
 const trM_=new T.Mesh(trG,new T.ShaderMaterial({...PM,side:T.DoubleSide,uniforms:{tQ:{value:VX.tQ}},vertexShader:`attribute vec4 aC;attribute float aE;varying vec4 c;varying float e;void main(){c=aC;e=aE;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,fragmentShader:`uniform sampler2D tQ;varying vec4 c;varying float e;void main(){if(e<-.5){gl_FragColor=vec4(c.rgb*c.a,c.a*.35);return;}float k=c.a,n=texture2D(tQ,vec2(k*.42,e*.55)).r,s=texture2D(tQ,vec2(e*1.25,k*.22)).b,q=e*1.14-(1.-k)*.70+(n*.5+s*.5-.5)*.66,A=smoothstep(.30,.58,q)*smoothstep(1.,.94,e)*smoothstep(0.,.12,k);vec3 o=mix(c.rgb*vec3(.80,.66,.70),c.rgb,smoothstep(.40,.70,q));o=mix(o,mix(c.rgb,vec3(1.,.995,.97),.70),smoothstep(.76,1.02,q));gl_FragColor=vec4(o*A,A*.66);}`}));trM_.frustumCulled=false;trM_.renderOrder=4;scene.add(trM_);
 const wTr=[],wA=V(),wB=V(),PTR=Array.from({length:TRN},()=>({p:null,L:[]})),trCol=new T.Color();
-const bladeAt=()=>{const r=hero.r;if(!r)return 0;if(cls==='warrior'&&WAOK){const m=hero.sw18,L=hero.sl18;m.updateWorldMatrix(true,false);wA.set(0,L[0]+(L[1]-L[0])*.40,0).applyMatrix4(m.matrixWorld);wB.set(0,L[1],0).applyMatrix4(m.matrixWorld);return 1}if(cls==='warrior'){const a=r.bones[r.id.EdgeBase],b=r.bones[r.id.Tip];b.updateWorldMatrix(true,false);a.updateWorldMatrix(true,false);wA.setFromMatrixPosition(a.matrixWorld);wB.setFromMatrixPosition(b.matrixWorld);wA.lerp(wB,.25);return 1}if(hero.arm21&&cls!=='hunter'){const m=hero.b.wR.m,y=m.geometry.boundingSphere?ARM[ACL[cls]]?.yy?.[aIdx(cls,hero.it21)]:0;if(!y)return 0;m.updateWorldMatrix(true,false);wA.set(0,y[1]*.52,0).applyMatrix4(m.matrixWorld);wB.set(0,y[1]*1.02,0).applyMatrix4(m.matrixWorld);return 1}if(cls==='dark'||cls==='spear'){const m=hero.b.wR.m;m.updateWorldMatrix(true,false);wA.set(0,cls==='dark'?.45:STOK?.62:.95,0).applyMatrix4(m.matrixWorld);wB.set(0,cls==='dark'?1.5:STOK?1.38:1.6,0).applyMatrix4(m.matrixWorld);return 1}if(cls==='paladin'||cls==='mage'){const m=hero.ms[1];m.updateWorldMatrix(true,false);if(cls==='paladin'){wA.set(0,0,.35);wB.set(0,0,1.05)}else{wA.set(0,.75,0);wB.set(0,1.15,0)}wA.applyMatrix4(m.matrixWorld);wB.applyMatrix4(m.matrixWorld);return 1}return 0};
+const bladeAt=()=>{const r=hero.r;if(!r)return 0;if(hero.kn||cls==='warrior'&&WAOK){const m=hero.sw18,L=hero.sl18;m.updateWorldMatrix(true,false);wA.set(0,L[0]+(L[1]-L[0])*.40,0).applyMatrix4(m.matrixWorld);wB.set(0,L[1],0).applyMatrix4(m.matrixWorld);return 1}if(cls==='warrior'){const a=r.bones[r.id.EdgeBase],b=r.bones[r.id.Tip];b.updateWorldMatrix(true,false);a.updateWorldMatrix(true,false);wA.setFromMatrixPosition(a.matrixWorld);wB.setFromMatrixPosition(b.matrixWorld);wA.lerp(wB,.25);return 1}if(hero.arm21&&cls!=='hunter'){const m=hero.b.wR.m,y=m.geometry.boundingSphere?ARM[ACL[cls]]?.yy?.[aIdx(cls,hero.it21)]:0;if(!y)return 0;m.updateWorldMatrix(true,false);wA.set(0,y[1]*.52,0).applyMatrix4(m.matrixWorld);wB.set(0,y[1]*1.02,0).applyMatrix4(m.matrixWorld);return 1}if(cls==='dark'||cls==='spear'){const m=hero.b.wR.m;m.updateWorldMatrix(true,false);wA.set(0,cls==='dark'?.45:STOK?.62:.95,0).applyMatrix4(m.matrixWorld);wB.set(0,cls==='dark'?1.5:STOK?1.38:1.6,0).applyMatrix4(m.matrixWorld);return 1}if(cls==='paladin'||cls==='mage'){const m=hero.ms[1];m.updateWorldMatrix(true,false);if(cls==='paladin'){wA.set(0,0,.35);wB.set(0,0,1.05)}else{wA.set(0,.75,0);wB.set(0,1.15,0)}wA.applyMatrix4(m.matrixWorld);wB.applyMatrix4(m.matrixWorld);return 1}return 0};
 const WTC={warrior:['#fff6e0','#e0a262'],paladin:['#fffbe0','#f2b53a'],mage:['#f6e8ff','#8a55f2'],dark:['#ff5a4a','#7c0a20'],spear:['#f4fdff','#4a95ff']};
 function trails(dt){const on=(P.spin>0||P.charge||(hero.mv&&(hero.K?.tr?hero.mt>=hero.K.tr[0]&&hero.mt<hero.K.tr[1]:!['roll','cry','heal','shield','claw','vault','flip','dashf'].includes(hero.mv)&&hero.mt<(cls==='dark'?.62:.34))))&&!P.dead&&bladeAt();for(const q of wTr)q.t+=dt;if(on){const o=wTr[0];if(o){const C=V(P.x,hero.g.position.y+1.2,P.z),t0=o.t,oa=o.a.clone().sub(C),ob=o.b.clone().sub(C),na=wA.clone().sub(C),nb=wB.clone().sub(C),m=min(5,ob.angleTo(nb)/.15|0),arc=(p,q,f)=>{const l=mix(p.length(),q.length(),f),w=p.angleTo(q),r=w>.02&&w<3?p.clone().normalize().multiplyScalar(sin((1-f)*w)).add(q.clone().normalize().multiplyScalar(sin(f*w))).normalize():p.clone().lerp(q,f).normalize();return r.multiplyScalar(l).add(C)};for(let j=1;j<=m;j++){const f=j/(m+1);wTr.unshift({a:arc(oa,na,f),b:arc(ob,nb,f),t:t0*(1-f)})}}wTr.unshift({a:wA.clone(),b:wB.clone(),t:0})}while(wTr.length&&(wTr.length>24||wTr.at(-1).t>.19))wTr.pop();const w=S.en?[EN[S.en][3],EN[S.en][4]]:S.gr.w>2?['#ffffff',RC[S.gr.w]]:WTC[cls]||WTC.warrior;const c1=C0.set(w[0]).toArray(),c2=trCol.set(w[1]).toArray();
  for(let i=0;i<24;i++){const q=wTr[min(i,wTr.length-1)],b=i*2;if(!q){trC[b*4+3]=trC[b*4+7]=0;continue}const k=i<wTr.length?max(0,1-q.t/.19)*min(1,(min(23,wTr.length-1)-i)/6):0;trP.set([q.a.x,q.a.y,q.a.z,q.b.x,q.b.y,q.b.z],b*3);trC.set([c2[0],c2[1],c2[2],k,c1[0],c1[1],c1[2],k],b*4)}
@@ -5571,7 +5663,7 @@ const tile_=(it,o='')=>`<button class="it${upG(it)?' upp':''}" data-i="${it.i}" 
 let thJ=[];const thFill=()=>{if(!paused||!$('eqp').classList.contains('on')){thJ=[];return}const n=performance.now();while(thJ.length&&performance.now()-n<9){const[e,it]=thJ.shift();if(e.isConnected)e.style.backgroundImage=`url(${thUrl(it)})`}if(thJ.length)requestAnimationFrame(thFill)};
 const byI=i=>S.bag.find(b=>b.i===i)||(S.reserve12||[]).find(b=>b.i===i)||EQS.map(s=>S.eq[s]).find(b=>b&&b.i===i);
 /* гардероб воїна: десять місць, у кожному будь-який набір або нічого. Герой ліворуч видно повністю, вибір праворуч */
-let wdO=0;const wdUI=()=>{const Q=$('eqp'),R_=$('eqr'),ok=!!HERO[cls].wear;$('wdl')?.remove();if(!ok)wdO=0;Q.classList.toggle('wd',!!wdO);R_.querySelector('h2').textContent=wdO?'Гардероб':'Спорядження';if(!ok)return;
+let wdO=0;const wdUI=()=>{const Q=$('eqp'),R_=$('eqr'),ok=!!HERO[cls].wear&&!HERO[cls].kn;$('wdl')?.remove();if(!ok)wdO=0;Q.classList.toggle('wd',!!wdO);R_.querySelector('h2').textContent=wdO?'Гардероб':'Спорядження';if(!ok)return;
  const H=HERO[cls],WHV=WCL[cls].s,W=S.wv||(S.wv={}),has=(s,i)=>WMD[s]>>i&1,fr=!Object.keys(W).length,go=()=>{H.wv=S.wv;H.dress();fcOld=1;sfx('click');save();eqUI()};
  $('eqs').insertAdjacentHTML('beforeend',`<button id="wdb">${wdO?'Готово':'Гардероб'}</button>`);$('wdb').onclick=()=>{wdO=!wdO;sfx('click');eqUI()};if(!wdO)return;
  R_.insertAdjacentHTML('beforeend',`<div id="wdl">${WHV.length>1?`<div id="wds">${WHV.map(s=>`<button data-s18="${s}" aria-pressed="${!fr&&WNM.every((_,i)=>H.look18(i)===(has(s,i)?s:0))}">${WSN[s]}</button>`).join('')}<button data-s18="0" aria-pressed="${fr}">За речами</button></div>`:''}${WNM.map((n,i)=>{const v=H.look18(i);return`<button data-w="${i}" class="${v?'':'off'}"><b>${n}</b><i>${v?WSN[v]:'знято'}</i></button>`}).join('')}</div>`);const L=$('wdl');
@@ -6541,7 +6633,7 @@ if(!phone&&self.__gqa){const px=new Uint8Array(4),G_=rd.getContext(),L=[];for(le
  if(ok&&SAVE.safeToReload()){$('lp').textContent='Підбираємо графіку під відеокарту…';location.reload();await new Promise(()=>{})}}
 // портрети для вибору героя знімаються просто у світі гри
 const FCI=WAOK?await PICK_FACES:null;const FACE={},pcam=new T.PerspectiveCamera(20,1.22,.5,60);{const w=cv.width,h=cv.height,ph=min(h,420),pw=Math.round(ph*1.22);const vx=scene.children.filter(o=>o.isPoints);U.uPn.value.set(9,9,0);U.uRes.value.set(pw,ph);
- for(const k of ORDER){if(FCI&&HERO[k].wear&&!saved.per[k]){const c=document.createElement('canvas'),q=FCI.width/6;c.width=pw;c.height=ph;c.getContext('2d').drawImage(FCI,ORDER.indexOf(k)*q,0,q,FCI.height,0,0,pw,ph);FACE[k]=c;continue}for(const q in HERO)HERO[q].g.visible=q===k;const H=HERO[k];wearAll(k,saved.per[k]?.S?.eq);if(HERO[k].wear){HERO[k].wv=saved.per[k]?.S?.wv||{};HERO[k].dress();await HERO[k].need21()}look_(H,'hero');H.g.position.set(FACEP[0],ground(...FACEP),FACEP[1]);H.g.rotation.set(0,k==='hunter'?-.35:.35,0);H.ph=.6;pose(H,1,0);WO[k]?.b?.K.snap();wearStep(k,.016,1);if(k==='hunter'){pet.m.g.visible=true;pet.m.g.position.set(FACEP[0]+.85,ground(FACEP[0]+.8,FACEP[1]+.1),FACEP[1]);pet.m.g.rotation.set(0,-.3,0)}else pet.m.g.visible=false;const y=ground(...FACEP);pcam.position.set(FACEP[0]+.12,y+2.35,FACEP[1]+5.7);pcam.lookAt(FACEP[0]+.12,y+1.78,FACEP[1]);pcam.updateMatrixWorld();rd.setRenderTarget(null);rd.setViewport(0,0,pw/rd.getPixelRatio(),ph/rd.getPixelRatio());rd.setScissorTest(false);rd.render(scene,pcam);const c=document.createElement('canvas');c.width=pw;c.height=ph;c.getContext('2d').drawImage(cv,0,h-ph,pw,ph,0,0,pw,ph);FACE[k]=c}
+ for(const k of ORDER){if(FCI&&HERO[k].wear&&(HERO[k].knf||!saved.per[k])){const c=document.createElement('canvas'),q=FCI.width/6;c.width=pw;c.height=ph;c.getContext('2d').drawImage(FCI,ORDER.indexOf(k)*q,0,q,FCI.height,0,0,pw,ph);FACE[k]=c;continue}for(const q in HERO)HERO[q].g.visible=q===k;const H=HERO[k];wearAll(k,saved.per[k]?.S?.eq);if(HERO[k].wear){HERO[k].wv=saved.per[k]?.S?.wv||{};HERO[k].dress();await HERO[k].need21()}look_(H,'hero');H.g.position.set(FACEP[0],ground(...FACEP),FACEP[1]);H.g.rotation.set(0,k==='hunter'?-.35:.35,0);H.ph=.6;pose(H,1,0);WO[k]?.b?.K.snap();wearStep(k,.016,1);if(k==='hunter'){pet.m.g.visible=true;pet.m.g.position.set(FACEP[0]+.85,ground(FACEP[0]+.8,FACEP[1]+.1),FACEP[1]);pet.m.g.rotation.set(0,-.3,0)}else pet.m.g.visible=false;const y=ground(...FACEP);pcam.position.set(FACEP[0]+.12,y+2.35,FACEP[1]+5.7);pcam.lookAt(FACEP[0]+.12,y+1.78,FACEP[1]);pcam.updateMatrixWorld();rd.setRenderTarget(null);rd.setViewport(0,0,pw/rd.getPixelRatio(),ph/rd.getPixelRatio());rd.setScissorTest(false);rd.render(scene,pcam);const c=document.createElement('canvas');c.width=pw;c.height=ph;c.getContext('2d').drawImage(cv,0,h-ph,pw,ph,0,0,pw,ph);FACE[k]=c}
  rd.setViewport(0,0,VW,VH);size()}
 loadState(saved.last&&CLS[saved.last]?saved.last:'hunter');step(.016);draw();
 function avSet(k){$('fc').querySelector('canvas')?.remove();const c=document.createElement('canvas');c.width=c.height=120;const f=FACE[k];c.getContext('2d').drawImage(f,f.width*.24,0,f.height*.62,f.height*.62,0,0,120,120);$('fc').prepend(c)}
@@ -6576,7 +6668,7 @@ function heroes(){KLCharacters.paint({box:pickBox,saved,CLS,FACE,ORDER,onChoose:
 // герой міг лишитися в іншій землі: тоді спершу завантажується вона
 const pickHero=k=>{const w=saved.per[k]?.w||0;if(w!==WLD&&self.__boot){saved.last=k;SAVE.persist(saved);self.__boot(w,k);return}const H=HERO[k];if(!H.need21||pickW){if(!pickW)play(k);return}pickW=1;try{auInit()}catch{}const o=saved.per[k]?.S;H.wv=o?.wv||{};for(const s of['h','s','b'])H.eq[s]=o?.eq?.[s]||null;H.it21=o?.eq?.w||null;const fr=!H.dk;Promise.race([H.need21(),new Promise(r=>setTimeout(r,6000))]).then(()=>{pickW=0;play(k);if(fr)setTimeout(()=>{try{faceNew(k)}catch(e){console.warn(e)}},400)})};let pickW=0;
 // поки гравець обирає, решта обладунків довантажується потихеньку
-if(!touch&&!navigator.connection?.saveData)setTimeout(async()=>{for(const k of ORDER){if(LIFE.dead)return;const H=HERO[k];if(!H.need21||H.dk)continue;await wLoad(WCL[k].b);await aLoad(k)}},2500);
+if(!touch&&!navigator.connection?.saveData)setTimeout(async()=>{for(const k of ORDER){if(LIFE.dead)return;const H=HERO[k];if(!H.need21||H.dk)continue;if(H.knf){try{await(await fetch(KN_.f[k].u)).arrayBuffer()}catch{}continue}await wLoad(WCL[k].b);await aLoad(k)}},2500);
 const voyage=(w,gate)=>{if(!self.__boot||w===WLD||self.__going)return;self.__from=WLD;self.__gate=gate;self.__au=autoOn;setAuto(false);save();saved.per[cls].w=w;saved.last=cls;{const W=saved.per[cls].wd,q=W[w]||{},o=saved.per[cls];Object.assign(o,{x:undefined,z:undefined,done:0,lit:0,sp:0,ch:0,fl:0,on:0},q,{S:{...Object.fromEntries(Object.entries(o.S).filter(([k])=>!WKEY.includes(k))),...(q.S||{})}})}self.__going=1;SAVE.persist(saved);self.__sv=saved;paused=true;$('fade').style.opacity=1;setTimeout(()=>{self.__going=0;self.__boot(w,cls)},60)};
 function play(k='hunter'){if(started)save();started=false;loadState(k);LND.load();avSet(k);showHeroName(k);lvFit();started=true;paused=false;$('load').classList.add('off');auInit();recoverFinalLoot();save();if(!S.q[MAIN[0]])cine(PRO(),()=>{qStart(MAIN[0]);title('Розділ 1',Q[MAIN[0]].n)});else title(MOODS[P.land].n,MOODS[P.land].s);if(self.__gate!==undefined&&PLACE.dun?.[self.__gate]){[P.x,P.z]=PLACE.dun[self.__gate];P.z+=1.6;pet.x=P.x+1;pet.z=P.z+.5;look.set(P.x,1,P.z);P.land=landAt(P.x,P.z);mood(1);afield=null}self.__gate=undefined;WL.story?.land();if(self.__au){self.__au=0;setAuto(true)}if(touch)try{document.documentElement.requestFullscreen?.()?.then?.(()=>screen.orientation?.lock?.('landscape')?.catch?.(()=>{}))?.catch?.(()=>{})}catch{}}
 const characterMenu=()=>{if(started)save();dlg('set',0);paused=true;$('menu').classList.remove('open');$('bm').setAttribute('aria-expanded','false');heroes();$('load').classList.add('rdy');$('load').classList.remove('off')};$('ch').onclick=characterMenu;$('kl-chars').onclick=characterMenu;
@@ -7229,9 +7321,9 @@ return{step,apply,book,PAGES,SPOT,RARE,PLM,D,B,WALKS,
   u.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{sfx('click');n[+x.dataset.n].go()})};
  LIT_.A=A;LIT_.TK=TK;LIT_.week=weekNo;LIT_.rankOf=rankOf;LIT_.check=check;
 }
-self.__g={NICH_,DIVO_,VX,FXC,hitFx,ground_,pillar,bond,gearHarmony,LIT_,ST_,LND,balNeed,balDps,balEH,gain,LVMAX,lvFit,balElite,spot,C15,demonOut,phTake,phUI,forge_,upQ9_,reRoll,drinkEl,BR,EN,phNew,PTL,PTH,PTG,craftUI,gnd:ground,PERF_,MORE_,EXTRA_,LIFE_,GLADE_,spring,light3:i=>light(i,1),PLACE,MAIN,MT,mtSet,FIRE,beacons,FOLK,CAMPS,SPAWN,bigStep,big:()=>({TL:TL3,FTS,GI:GI3,KG,P_big,iWin,haloWin,NODES}),route,way,RTE,SAFE,VIEWS,gRT:()=>gRT,cpSet:v=>cpF=v,WL,LIVE_,LANDS,landAt,DGN,LOC,rd,A_,R,ICN:ICN_,ico,slotApply,skLevel,slPut,slAuto,skD,SIDS,msTake,areas,pet,talAll,BF,BM,HZ,ROL,bossCalm,hurtE,GUARD,GN,ALT,ALTN,LV_,ZN_,SK,mkIt,dropIt,wear_,unwear,give,scrap,eqRe,openEq,eqUI,itSc,itPw,gearPw,LGI,AF,DRP,PW,better,upG,EQ:()=>EQ,baseP,wearAll,putOn,wearStep,lanStep,thumb,itGeo,mkCloak,LTN,WO,npcPose,human,humanDie,beast,enemy,petStep:typeof petStep!=='undefined'&&petStep,on:()=>started,voyage,WLD,BLD,BR:()=>typeof BRG!=='undefined'?BRG:[],WSEG,waterSd,steep_:(x,z)=>typeof steep!=='undefined'&&steep(x,z),okAt,near_,bridge,go,fit:()=>typeof lvFit!=='undefined'&&lvFit(),openTal,openCraft,tTake,TL,autoTal,tPts,gUp,badge,growStep,SFXM,rift,quake,glacier,blaze,holy,au:()=>({ac,SPR,AMB,MUS,AMN:Object.keys(AMN)}),sfx,music,ground_,pillar,Trk,RT,WALK,BELL,CAGE,NEST,TRACK,qStart,qStep,A_,aSay:()=>aSay,feed,boon:()=>{boonQ=1;boonDlg()},field,path,los,steer,afield:()=>afield,setP:(k,v)=>{P[k]=v},cd:v=>camD=v,aNav,aLock,press,S,Q,IO,NODES,CAVE,PLACE,flag,HOMES,CITY,goal,track,talk,setAuto,navG,ev,doAct,flock:()=>flock,DT:()=>DT,CINE:()=>CIN&&CINE,RUNE,SCARE,CAND,FISH,cam:()=>cam,sel:()=>sel,tgt:()=>tgt,CAMPS,chests,pathD,roadD,height,EDGE,folk,T,HERO,KIND,model,pose,scene,phone,size,look_,P,pet,en,SK,SPAWN,tele,step,draw,rd,LANDS,look,scene,beacons,sparks,solid,walk,light,spawn,cast,play,orbs,areas,CLS,cls:()=>cls,info:()=>{rd.info.autoReset=false;rd.info.reset();if(!phone)rd.setRenderTarget(rt);rd.render(scene,cam);const a={...rd.info.render};rd.info.autoReset=true;return a},st:()=>({pw:cv.width,ph:cv.height,turn,VW,VH})};
+self.__g={KN_,NICH_,DIVO_,VX,FXC,hitFx,ground_,pillar,bond,gearHarmony,LIT_,ST_,LND,balNeed,balDps,balEH,gain,LVMAX,lvFit,balElite,spot,C15,demonOut,phTake,phUI,forge_,upQ9_,reRoll,drinkEl,BR,EN,phNew,PTL,PTH,PTG,craftUI,gnd:ground,PERF_,MORE_,EXTRA_,LIFE_,GLADE_,spring,light3:i=>light(i,1),PLACE,MAIN,MT,mtSet,FIRE,beacons,FOLK,CAMPS,SPAWN,bigStep,big:()=>({TL:TL3,FTS,GI:GI3,KG,P_big,iWin,haloWin,NODES}),route,way,RTE,SAFE,VIEWS,gRT:()=>gRT,cpSet:v=>cpF=v,WL,LIVE_,LANDS,landAt,DGN,LOC,rd,A_,R,ICN:ICN_,ico,slotApply,skLevel,slPut,slAuto,skD,SIDS,msTake,areas,pet,talAll,BF,BM,HZ,ROL,bossCalm,hurtE,GUARD,GN,ALT,ALTN,LV_,ZN_,SK,mkIt,dropIt,wear_,unwear,give,scrap,eqRe,openEq,eqUI,itSc,itPw,gearPw,LGI,AF,DRP,PW,better,upG,EQ:()=>EQ,baseP,wearAll,putOn,wearStep,lanStep,thumb,itGeo,mkCloak,LTN,WO,npcPose,human,humanDie,beast,enemy,petStep:typeof petStep!=='undefined'&&petStep,on:()=>started,voyage,WLD,BLD,BR:()=>typeof BRG!=='undefined'?BRG:[],WSEG,waterSd,steep_:(x,z)=>typeof steep!=='undefined'&&steep(x,z),okAt,near_,bridge,go,fit:()=>typeof lvFit!=='undefined'&&lvFit(),openTal,openCraft,tTake,TL,autoTal,tPts,gUp,badge,growStep,SFXM,rift,quake,glacier,blaze,holy,au:()=>({ac,SPR,AMB,MUS,AMN:Object.keys(AMN)}),sfx,music,ground_,pillar,Trk,RT,WALK,BELL,CAGE,NEST,TRACK,qStart,qStep,A_,aSay:()=>aSay,feed,boon:()=>{boonQ=1;boonDlg()},field,path,los,steer,afield:()=>afield,setP:(k,v)=>{P[k]=v},cd:v=>camD=v,aNav,aLock,press,S,Q,IO,NODES,CAVE,PLACE,flag,HOMES,CITY,goal,track,talk,setAuto,navG,ev,doAct,flock:()=>flock,DT:()=>DT,CINE:()=>CIN&&CINE,RUNE,SCARE,CAND,FISH,cam:()=>cam,sel:()=>sel,tgt:()=>tgt,CAMPS,chests,pathD,roadD,height,EDGE,folk,T,HERO,KIND,model,pose,scene,phone,size,look_,P,pet,en,SK,SPAWN,tele,step,draw,rd,LANDS,look,scene,beacons,sparks,solid,walk,light,spawn,cast,play,orbs,areas,CLS,cls:()=>cls,info:()=>{rd.info.autoReset=false;rd.info.reset();if(!phone)rd.setRenderTarget(rt);rd.render(scene,cam);const a={...rd.info.render};rd.info.autoReset=true;return a},st:()=>({pw:cv.width,ph:cv.height,turn,VW,VH})};
 self.__kill=()=>{LIFE.dead=1;AB_.abort();try{ac?.close()}catch{}try{rd.dispose();rd.forceContextLoss()}catch{}self.__g=null;try{scene.traverse(o=>{const g=o.geometry;if(g){g.dispose();g.attributes={};g.index=null}if(o.isInstancedMesh){o.instanceMatrix=null;o.instanceColor=null}});scene.clear();for(const k in PACK)delete PACK[k];for(const k in KIND)KIND[k].m=null;document.querySelectorAll('script[data-w]').forEach(e=>e.remove())}catch{}};
-await ld_(1,'Готово');if(self.__W?.auto){const k=self.__W.auto;self.__W.auto=null;play(k)}else $('load').classList.add('rdy');
+await ld_(1,'Готово');if(self.__W?.auto){const k=self.__W.auto;self.__W.auto=null;if(HERO[k]?.knf)await Promise.race([HERO[k].need21(),new Promise(r=>setTimeout(r,12000))]);play(k)}else $('load').classList.add('rdy');
 $('lp').textContent=touch?'Обери героя. Ліва рука веде, права б’є.':'Обери героя. WASD — рух, 1–5 — здібності, пробіл — ривок, миша — ціль і удар.';
 requestAnimationFrame(loop);
 
