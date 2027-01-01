@@ -4157,14 +4157,33 @@ function fin(e,w){finLoot(e);S.end=w;done=true;e.hp=0;bossE=null;e.fin=0;e.dead=
 
 /* ============ АВТОРЕЖИМ ============ */
 const NW=486,NH=316,NX=-330,NZ=-158;let NG=null,NB=null,NBj=0;const stp_=(x,z,r)=>false;const nC_=(i,j)=>okAt(NX+i,NZ+j,.36)&&!stp_(NX+i,NZ+j,.45)?okAt(NX+i,NZ+j,.85)?2:1:0,navRow=j=>{for(let i=0;i<NW;i++)NB[j*NW+i]=nC_(i,j)},navG=()=>{if(NG)return NG;NB=NB||new Uint8Array(NW*NH);while(NBj<NH)navRow(NBj++);NG=NB;return NG},navTick=()=>{if(NG)return;NB=NB||new Uint8Array(NW*NH);const q=performance.now();do navRow(NBj++);while(NBj<NH&&performance.now()-q<1.5);if(NBj>=NH)NG=NB};
-const navFix=(x0,z0,x1,z1)=>{const NG=NB;if(NG)for(let j=max(0,floor(z0-NZ)-1);j<=min(NH-1,floor(z1-NZ)+2);j++)for(let i=max(0,floor(x0-NX)-1);i<=min(NW-1,floor(x1-NX)+2);i++)NG[j*NW+i]=nC_(i,j)};
+let navEpoch=0,navFine=null,navEdges=null,navCells=null,edgeX,edgeZ,edgeMode;const navFix=(x0,z0,x1,z1)=>{if(navFine&&x1>=navFine.ox&&x0<navFine.ox+78&&z1>=navFine.oz&&z0<navFine.oz+78)navEpoch++;if(navCells&&edgeX===NX&&edgeZ===NZ){const l=max(0,floor(x0-NX)-3),r=min(NW-1,Math.ceil(x1-NX)+3);if(l<=r)for(let j=max(0,floor(z0-NZ)-3);j<=min(NH-1,Math.ceil(z1-NZ)+3);j++){const k=j*NW;navCells.fill(9,k+l,k+r+1);navEdges.fill(0,2*(k+l),2*(k+r+1))}}const NG=NB;if(NG)for(let j=max(0,floor(z0-NZ)-1);j<=min(NH-1,floor(z1-NZ)+2);j++)for(let i=max(0,floor(x0-NX)-1);i<=min(NW-1,floor(x1-NX)+2);i++)NG[j*NW+i]=nC_(i,j)};
 // чи вільна пряма між двома точками для тіла радіуса r; ign — перешкоди, на які не зважати
 const clear_=(ax,az,bx,bz,r,ign)=>{const d=hypot(bx-ax,bz-az),n=Math.ceil(d/.28)||1;for(let i=1;i<=n;i++){const X=mix(ax,bx,i/n),Z=mix(az,bz,i/n);if((!walk(X,Z)||stp_(X,Z,.28))&&!(ign&&d*(1-i/n)<1.6))return false;const L=cell(X,Z);for(let j=0;j<L.length;j++){const s=L[j],a=X-s[0],b=Z-s[1],q=s[2]+r;if(a*a+b*b<q*q&&!(ign&&ign.includes(s)))return false}}return true},atop=(x,z,r=.4)=>near_(x,z,r).filter(s=>hypot(x-s[0],z-s[1])<s[2]+r);
+const navClear=(ax,az,bx,bz,r,ign)=>{const d=hypot(bx-ax,bz-az),n=Math.ceil(d/.14)||1,area=pArea17(ax,az);for(let i=1;i<=n;i++){const X=mix(ax,bx,i/n),Z=mix(az,bz,i/n);if(pArea17(X,Z)!==area||!walk(X,Z))return false;const L=cell(X,Z);for(let j=0;j<L.length;j++){const s=L[j],q=s[2]+r;if(abs(X-s[0])>q+.15||abs(Z-s[1])>q+.15)continue;const dx=bx-ax,dz=bz-az,t=d?clamp(((s[0]-ax)*dx+(s[1]-az)*dz)/(d*d),0,1):0,a=ax+dx*t-s[0],b=az+dz*t-s[1];if(a*a+b*b<q*q&&!(d*(1-t)<1.25&&ign&&ign.includes(s)))return false}}return true};
+// Cached edges validate actual traversable space, not just neighbouring grid centres.
+const navBound=(i,j)=>i>=0&&j>=0&&i<NW&&j<NH,navPt=k=>[NX+k%NW,NZ+(k/NW|0)];
+const navInit=()=>{const x=NX,z=NZ,mode=0;if(!navEdges||edgeX!==x||edgeZ!==z||edgeMode!==mode){edgeX=x;edgeZ=z;edgeMode=mode;navEdges=new Uint8Array(NW*NH*2);navCells=new Uint8Array(NW*NH).fill(9)}};
+const navClass=(x,z)=>{return okAt(x,z,.344)?okAt(x,z,.85)?2:1:0};
+const navCell=k=>{navInit();return navCells[k]===9?navCells[k]=navClass(...navPt(k)):navCells[k]};
+const navEdge=(a,b)=>{if(a<0||b<0||a>=NW*NH||b>=NW*NH||abs(a%NW-b%NW)+abs((a/NW|0)-(b/NW|0))!==1)return false;const u=navCell(a),v=navCell(b);if(!u||!v)return false;
+ const q=min(a,b)*2+(abs(a-b)===NW?1:0),c=navEdges[q];if(c)return c===2;
+ const A=navPt(a),B=navPt(b),X=(A[0]+B[0])/2,Z=(A[1]+B[1])/2;
+ // Wide centres provide continuous collision clearance; a midpoint terrain test still catches thin cliffs/closed gates.
+ const ok=pArea17(...A)===pArea17(...B)&&(u>1&&v>1?walk(X,Z):navClear(...A,...B,.344));navEdges[q]=ok?2:1;return !!ok};
+const navNeighbors=k=>[k+1,k-1,k+NW,k-NW];
 const fB=[[],[],[],[]];function field(gx,gz){const G=navG(),F=new Uint16Array(NW*NH).fill(65535),i0=Math.round(gx-NX),j0=Math.round(gz-NZ),ign=atop(gx,gz);for(const b of fB)b.length=0;let n=0;
  // зерна — клітинки, з яких до мети справді можна дійти прямо (не з іншого боку паркана)
  for(const lim of[1.7,2.7,4]){for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){const k=(j0+b)*NW+i0+a,x=NX+i0+a,z=NZ+j0+b;if(G[k]&&F[k]===65535&&hypot(x-gx,z-gz)<=lim&&clear_(x,z,gx,gz,.26,ign)){F[k]=0;fB[0].push(k);n++}}if(n)break}
  if(!n)for(let r=0;r<6&&!n;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const k=(j0+b)*NW+i0+a;if(G[k]&&F[k]===65535){F[k]=0;fB[0].push(k);n++}}
  for(let d=0,e=0;e<4;d++){const B=fB[d&3];if(!B.length){e++;continue}e=0;for(let h=0;h<B.length;h++){const k=B[h];if(F[k]!==d)continue;for(const m of[k+1,k-1,k+NW,k-NW])if(G[m]){const c=d+(G[m]>1?1:3);if(c<F[m]){F[m]=c;fB[c&3].push(m)}}}B.length=0}return F}
+const navFF=new Uint16Array(NW*NH),navFB=[[],[],[],[]];
+function safeField(gx,gz){navInit();const F=navFF.fill(65535),i0=Math.round(gx-NX),j0=Math.round(gz-NZ),ign=atop(gx,gz);for(const b of navFB)b.length=0;let n=0;
+ // Seed only real approaches to the target. If its centre lies inside a model, use a nearby standable point.
+ for(const lim of[1.7,2.7,4]){for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){if(!navBound(i0+a,j0+b))continue;const k=(j0+b)*NW+i0+a,[x,z]=navPt(k);if(navCell(k)&&F[k]===65535&&hypot(x-gx,z-gz)<=lim&&navClear(x,z,gx,gz,.26,ign)){F[k]=0;navFB[0].push(k);n++}}if(n)break}
+ if(!n)for(let r=1;r<=5&&!n;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(!navBound(i0+a,j0+b)||max(abs(a),abs(b))!==r)continue;const k=(j0+b)*NW+i0+a,[x,z]=navPt(k);if(navCell(k)&&F[k]===65535&&pArea17(x,z)===pArea17(gx,gz)){F[k]=0;navFB[0].push(k);n++}}
+ const pi=Math.round(P.x-NX),pj=Math.round(P.z-NZ);let stop=1e9;
+ for(let d=0,e=0;e<4&&d<stop;d++){const B=navFB[d&3];if(!B.length){e++;continue}e=0;for(let h=0;h<B.length;h++){const k=B[h];if(F[k]!==d)continue;const i=k%NW,j=k/NW|0;if(stop>1e8&&abs(i-pi)<2&&abs(j-pj)<2&&navClear(P.x,P.z,...navPt(k),.344))stop=d+16;for(const m of navNeighbors(k)){if(!navEdge(k,m))continue;const c=d+(navCell(m)>1?1:3);if(c<F[m]){F[m]=c;navFB[c&3].push(m)}}}B.length=0}F.hit=stop<1e8;return F}
 const uS={x:0,z:0,t:0},aLock={k:'',g:null,t:0},aNav={x:0,z:0,t:0},los=(x,z,r=.29)=>clear_(P.x,P.z,x,z,r);
 function steer(x,z,dt,stop){const l=hypot(x,z);if(l<.15||stop)return[0,0];x/=l;z/=l;const mv=hypot(P.x-(P.ax_??0),P.z-(P.az_??0));P.ax_=P.x;P.az_=P.z;if(mv<P.spd*dt*.25)aStuck+=dt;else aStuck=max(0,aStuck-dt*.4);if(aStuck>.5){aStuck=-.9;aSide=R()<.5?1:-1}if(aStuck<0){aStuck=min(0,aStuck+dt*1.4);return[-z*aSide*.9+x*.3,x*aSide*.9+z*.3]}return[x,z]}
 /* ============ АВТОРЕЖИМ: тактика, вибір справ, збирання, відпочинок ============ */
@@ -4177,7 +4196,7 @@ const danger=()=>{const Z=[];WL.kyDanger?.(Z);for(const e of en){if(e.dead||e.st
 function fight(foes,free){// free: рухає гравець, бот лише б'є
  const ml=cls==='warrior'||cls==='paladin'||!!C15[cls],hp=P.hp/P.mh;
  // ціль: добивати слабких, спершу стрільців; без метань між ворогами
- if(!alive(tgt)||tgt.D.neu||dist(tgt,P)>12||(aT<0&&!P.pick)){let b=null,bs=1e9;for(const e of foes){const d=dist(e,P),s=d*(ml?1:.55)+(e.hp/e.mx)*2.2-(e.D.shot?1.6:0)-(e===tgt?2:0)-(e.st==='wind'?.6:0)+(e.st==='idle'?3:0)+(e.gd?8:0)-(e.kyLead?5:0)+(e.hid?9:0)-(!e.boss&&ROL[e.k]?.heal?2.6:0);if(s<bs){bs=s;b=e}}tgt=b;sel=null}
+ if(!alive(tgt)||!foes.includes(tgt)||tgt.D.neu||dist(tgt,P)>12||(aT<0&&!P.pick)){let b=null,bs=1e9;for(const e of foes){const d=dist(e,P),s=d*(ml?1:.55)+(e.hp/e.mx)*2.2-(e.D.shot?1.6:0)-(e===tgt?2:0)-(e.st==='wind'?.6:0)+(e.st==='idle'?3:0)+(e.gd?8:0)-(e.kyLead?5:0)+(e.hid?9:0)-(!e.boss&&ROL[e.k]?.heal?2.6:0);if(s<bs){bs=s;b=e}}tgt=b;sel=null}
  if(alive(tgt)&&tgt.ign>time)tgt=null;const f=alive(tgt)?tgt:foes[0];if(!f)return[0,0];if(aF.e!==f||f.hp<aF.hp||P.hp<aF.p){aF.e=f;aF.hp=f.hp;aF.p=P.hp;aF.t=time}else{aF.p=P.hp;if(time-aF.t>7){f.ign=time+9;tgt=null;aF.e=null}}if(!f.boss){if(time-(f.aL??-9)>2||f.hp<f.aH){f.aH=f.hp;f.aT=time}f.aL=time;if(time-f.aT>18){f.ign=time+20;f.aT=time;tgt=null}}const d=dist(f,P),near=foes.filter(e=>dist(e,P)<3.6+e.r).length,grp=foes.filter(e=>hypot(e.x-f.x,e.z-f.z)<3).length,big=f.boss||f.hp>P.dm*7;
  if((cls==='spear'?d<9.5&&!P.up15:cls==='dark'?d<3.7+f.r:ml?d<3.4+f.r:d<10))SK[0].q=.2;
  const Z=danger(),hot=Z.find(z=>hypot(z[0]-P.x,z[1]-P.z)<z[2]);
@@ -4191,40 +4210,106 @@ function fight(foes,free){// free: рухає гравець, бот лише б
  if(free)return[0,0];
  // рух: 16 напрямків, кожен зважується за небезпекою, дистанцією і прохідністю
  if((aMvT-=1/60)>0&&!hot)return aMv;aMvT=.12;const want=ml?(cls==='spear'?(hp<.4?5.5:2.3):cls==='dark'?1.8:1.35)+f.r*.6:hp<.35?8.2:6.4,flee=hp<.22&&S.pot<=0&&!f.boss;let bs=-1e9,bm=[0,0];
- for(let i=0;i<17;i++){const a=i/16*PI*2,k=i<16?1:0,x=P.x+sin(a)*1.7*k,z=P.z+cos(a)*1.7*k;let s=0;if(k&&!okAt(x,z,.34))continue;if(k&&!okAt(P.x+sin(a)*.8,P.z+cos(a)*.8,.34))continue;const q=hypot(f.x-x,f.z-z);s-=abs(q-want)*(ml?1.5:q<want?1.1:.8);if(flee)s+=q*3;if(ml&&!f.boss&&ROL[f.k]?.guard&&!(f.open>time)&&f.stun<=0&&k)s-=1.5*max(0,((x-f.x)*sin(f.a)+(z-f.z)*cos(f.a))/(q||1)-.2);for(const w of Z){const u=hypot(w[0]-x,w[1]-z);if(u<w[2])s-=(w[2]-u)*9+4}for(const e of foes)if(e!==f||!ml){const u=hypot(e.x-x,e.z-z);if(u<(ml?1.2:4.4))s-=((ml?1.2:4.4)-u)*(ml?.7:1.3)}if(!ml&&k&&!okAt(x+sin(a)*1.8,z+cos(a)*1.8,.34))s-=1.6;if(!k)s+=.35;if(k)s+=(aMv[0]*sin(a)+aMv[1]*cos(a))*.35;if(WL.on&&WL.hold&&!WL.open){const u=hypot(x-WL.hold[0],z-WL.hold[1])-WL.hold[2]*.75;if(u>0)s-=u*2.4}if(s>bs){bs=s;bm=k?[sin(a),cos(a)]:[0,0]}}
+ for(let i=0;i<17;i++){const a=i/16*PI*2,k=i<16?1:0,x=P.x+sin(a)*1.7*k,z=P.z+cos(a)*1.7*k;let s=0;if(k&&!okAt(x,z,.34))continue;if(k&&!navClear(P.x,P.z,x,z,.344))continue;const q=hypot(f.x-x,f.z-z);s-=abs(q-want)*(ml?1.5:q<want?1.1:.8);if(flee)s+=q*3;if(ml&&!f.boss&&ROL[f.k]?.guard&&!(f.open>time)&&f.stun<=0&&k)s-=1.5*max(0,((x-f.x)*sin(f.a)+(z-f.z)*cos(f.a))/(q||1)-.2);for(const w of Z){const u=hypot(w[0]-x,w[1]-z);if(u<w[2])s-=(w[2]-u)*9+4}for(const e of foes)if(e!==f||!ml){const u=hypot(e.x-x,e.z-z);if(u<(ml?1.2:4.4))s-=((ml?1.2:4.4)-u)*(ml?.7:1.3)}if(!ml&&k&&!okAt(x+sin(a)*1.8,z+cos(a)*1.8,.34))s-=1.6;if(!k)s+=.35;if(k)s+=(aMv[0]*sin(a)+aMv[1]*cos(a))*.35;if(WL.on&&WL.hold&&!WL.open){const u=hypot(x-WL.hold[0],z-WL.hold[1])-WL.hold[2]*.75;if(u>0)s-=u*2.4}if(s>bs){bs=s;bm=k?[sin(a),cos(a)]:[0,0]}}
  // ціль за перешкодою: йти до неї шляхом
  if(d>(ml?1.7+f.r:4)&&!los(f.x,f.z,.24)){const n=path(f.x,f.z,1/60);if(n)bm=n;if(ml&&!f.boss&&aLeft()>=65535){f.ign=time+20;tgt=null}}
  return aMv=bm}
 let pKey='',pF=null,pI=[];
-function path(gx,gz,dt,stop){const key=(gx|0)+','+(gz|0);if(!pF||pKey!==key||!NG){pKey=key;pF=afield=field(gx,gz);pI=atop(gx,gz);aNav.t=0}afield=pF;
- const dg=hypot(gx-P.x,gz-P.z),G=navG(),a=Math.round(P.x-NX),b=Math.round(P.z-NZ);
- // стоїмо на місці понад півтори секунди — перестрибуємо перешкоду вперед по маршруту
- if(hypot(P.x-uS.x,P.z-uS.z)>.9||dg<1){uS.x=P.x;uS.z=P.z;uS.t=0}else if((uS.t+=dt)>1.6){uS.t=0;let c=null,bd=1e9;const H_=aHop(a,b,afield);for(let v=-5;v<6;v++)for(let u=-5;u<6;u++){const q=(b+v)*NW+a+u,d=hypot(u,v);if(d<1||d>5||a+u<0||a+u>=NW||b+v<0||b+v>=NH||!G[q]||!H_.has(q)||(!pMounted17()&&(!pValid17(a+u+NX,b+v+NZ)||pArea17(a+u+NX,b+v+NZ)!==pArea17(P.x,P.z))))continue;const w=afield[q]+d*1.6+(G[q]>1?0:1.5);if(w<bd){bd=w;c=[a+u+NX,b+v+NZ]}}if(c){for(let k=0;k<8;k++)puff(P.x,ground(P.x,P.z)+.4,P.z,R(-1,1),R(.4,1.4),R(-1,1),.2,.4,'#f1ead2');P.x=c[0];P.z=c[1];P.hop=.22;aNav.t=0;aStuck=0}}
- if((aNav.t-=dt)<0||hypot(aNav.x-P.x,aNav.z-P.z)<.4){aNav.t=.12;let k=-1,bd=1e9;
-  if(dg<7&&clear_(P.x,P.z,gx,gz,.3,pI)){aNav.x=gx;aNav.z=gz}else{
-  for(let u=-3;u<4;u++)for(let v=-3;v<4;v++){const q=(b+v)*NW+a+u;if(!G[q]||afield[q]===65535)continue;const x=NX+a+u,z=NZ+b+v,d=hypot(x-P.x,z-P.z)*1.3+afield[q]+(los(x,z,.31)?0:los(x,z,.2)?4:12);if(d<bd){bd=d;k=q}}
-  if(k<0){aNav.x=gx;aNav.z=gz}else{let c=k,T=k;for(let n=0;n<12;n++){let m=c;for(const q of[c+1,c-1,c+NW,c-NW,c+NW+1,c+NW-1,c-NW+1,c-NW-1])if(G[q]&&afield[q]<afield[m])m=q;if(m===c)break;c=m;const x=NX+c%NW,z=NZ+(c/NW|0);if(los(x,z,.42)||(n<2&&los(x,z,.31)))T=c;else if(n>3)break}aNav.x=NX+T%NW;aNav.z=NZ+(T/NW|0)}}}
- return steer(aNav.x-P.x,aNav.z-P.z,dt,stop??dg<.5)}
+// Sub-metre search is a fallback for a fence gate or mountain ledge narrower than the coarse grid.
+// Incremental budget per call; neither a failed search nor a blocked waypoint can move the actor.
+function fineStep(gx,gz,dt){
+ const rad=.344,goal=Math.round(gx*2)+','+Math.round(gz*2),X=P.x,Z=P.z;
+ if(hypot(gx-X,gz-Z)>48)return null;
+ let f=navFine;const reset=!f||f.goal!==goal||f.geometry!==navEpoch||f.mode!==edgeMode||hypot(X-f.ax,Z-f.az)>12&&!f.route;
+ const refine=!reset&&f.done&&!f.route&&!f.refined,refined=!reset&&(f.refined||refine),size=refined?312:208,h=refined?.25:.375,total=size*size;
+ if(reset||refine){
+  const ox=Math.round((gx+X)*.5/h-size*.5)*h+(refined?.083:.103),oz=Math.round((gz+Z)*.5/h-size*.5)*h+(refined?.047:.151);
+  f=navFine={goal,refined,geometry:navEpoch,mode:edgeMode,ax:X,az:Z,ox,oz,heap:[],prev:new Int32Array(total).fill(-1),cost:new Float32Array(total).fill(Infinity),closed:new Uint8Array(total),route:null,idx:0,done:false};const s=Math.round((Z-oz)/h)*size+Math.round((X-ox)/h);
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const k=s+a+b*size,x=ox+(k%size)*h,z=oz+(k/size|0)*h;if(!navClear(X,Z,x,z,rad))continue;const d=hypot(x-X,z-Z);f.cost[k]=d;f.prev[k]=-2;finePush(f.heap,k,d+hypot(gx-x,gz-z))}
+ }
+ const coord=k=>[f.ox+(k%size)*h,f.oz+(k/size|0)*h];
+ const begin=performance.now();
+ if(!f.done)for(let i=0;i<240&&((i&7)||performance.now()-begin<2.4);i++){
+  if(!f.heap.length){f.done=true;break}
+  const k=finePop(f.heap);if(f.closed[k])continue;f.closed[k]=1;const [x,z]=coord(k),dist=hypot(x-gx,z-gz);
+  // Stand near impassable interaction targets without entering them. Normal destinations use exact centre.
+  const direct=dist<=1.6&&navClear(x,z,gx,gz,rad);
+  if(direct||dist<=1.66){
+   const r=[];for(let q=k;q>=0;q=f.prev[q])r.push(coord(q));r.reverse();if(direct)r.push([gx,gz]);f.route=r;f.done=true;break
+  }
+  for(const [di,dj] of fineDirs){const row=(k/size|0)+dj,col=k%size+di;if(col<0||row<0||col>=size||row>=size)continue;const j=row*size+col;if(f.closed[j])continue;const x2=x+di*h,z2=z+dj*h,t=f.cost[k]+(di&&dj?h*Math.SQRT2:h);if(t>=f.cost[j]||!navClear(x,z,x2,z2,rad))continue;
+   f.cost[j]=t;f.prev[j]=k;finePush(f.heap,j,t+hypot(gx-x2,gz-z2))}
+ }
+ if(!f.route)return [X,Z];const r=f.route;
+ for(let q=min(r.length-1,f.idx+16);q>=max(0,f.idx-2);q--){const [x,z]=r[q],l=hypot(x-X,z-Z),u=l?min(1,.65/l):0;if(navClear(X,Z,...r[q],rad)&&navClear(X,Z,X+(x-X)*u,Z+(z-Z)*u,rad)){f.idx=q;return r[q]}}
+ // A knockback or terrain change can push the player off the cached corridor.
+ navFine=null;return[X,Z]
+}
+// Input is smoothed by the real movement integrator. Validate that velocity as well as the planner's direction.
+function navBrake(ix,iz,speed,dt){
+ const x=P.x,z=P.z,rad=.344;
+ const safe=(vx,vz,t)=>navClear(x,z,x+vx*t,z+vz*t,rad);
+ if(safe(P.vx,P.vz,dt)&&safe(P.vx,P.vz,max(dt,.12)))return;
+ // Discard residual sideways drift before a corner, but never move the player here. go() remains authoritative.
+ for(const fraction of [1,.5,.2]){const vx=ix*speed*fraction,vz=iz*speed*fraction;if(safe(vx,vz,dt)){P.vx=vx;P.vz=vz;return}}
+ P.vx=P.vz=0;aNav.t=0
+}
+const fineDirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function finePush(a,k,p){let i=a.length;a.push(null);while(i){const j=(i-1)>>1;if(a[j][1]<=p)break;a[i]=a[j];i=j}a[i]=[k,p]}
+function finePop(a){const k=a[0][0],q=a.pop();if(a.length){let i=0,j;while((j=(i<<1)+1)<a.length){if(j+1<a.length&&a[j+1][1]<a[j][1])j++;if(a[j][1]>=q[1])break;a[i]=a[j];i=j}a[i]=q}return k}
+function path(gx,gz,dt,stop){
+ const dg=hypot(gx-P.x,gz-P.z);if(stop??dg<.5)return[0,0];
+ const key=Math.round(gx)+','+Math.round(gz),moved=hypot(P.x-uS.x,P.z-uS.z)>.6;
+ if(pKey!==key)navFine=null;if(pKey!==key||moved){uS.x=P.x;uS.z=P.z;uS.t=0}else uS.t+=dt;
+ // Avoid repeated full searches for blocked objectives: retry on geometry/goal changes, or at a bounded rate.
+ if(uS.t>.65){aNav.t=0}
+ if(!pF||pKey!==key||!navCells){ pKey=key;pF=afield=safeField(gx,gz);aNav.t=0}afield=pF;
+ if((aNav.t-=dt)<=0||hypot(aNav.x-P.x,aNav.z-P.z)<.32){aNav.t=.16;aNav.x=P.x;aNav.z=P.z;
+  if(dg<8&&okAt(gx,gz,.344)&&navClear(P.x,P.z,gx,gz,.344)){aNav.x=gx;aNav.z=gz}
+  else {
+   const a=Math.round(P.x-NX),b=Math.round(P.z-NZ);let k=-1,bd=1e9;
+   for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){if(!navBound(a+u,b+v))continue;const q=(b+v)*NW+a+u;if(!navCell(q)||pF[q]===65535)continue;const [x,z]=navPt(q),d=hypot(x-P.x,z-P.z),score=pF[q]+d*1.25;
+    if(score<bd&&navClear(P.x,P.z,x,z,.344)){bd=score;k=q}}
+   if(k>=0){let c=k,T=k;for(let n=0;n<12;n++){let m=c;for(const q of navNeighbors(c))if(pF[q]<pF[m]&&navEdge(c,q))m=q;if(m===c)break;c=m;const [x,z]=navPt(c);if(navClear(P.x,P.z,x,z,.344))T=c;else if(n>=2)break}
+    [aNav.x,aNav.z]=navPt(T)}
+  }
+ }
+ if(!pF.hit||uS.t>.65||navFine){const v=fineStep(gx,gz,dt);if(v)[aNav.x,aNav.z]=v}
+ const x=aNav.x-P.x,z=aNav.z-P.z,l=hypot(x,z);if(l<.015)return[0,0];
+ // Look ahead using the current physical collision mask, also between cached waypoint updates.
+ const h=min(l,.65);if(!navClear(P.x,P.z,P.x+x/l*h,P.z+z/l*h,.344)){aNav.t=0;if(navFine?.route)navFine=null;return[0,0]}const speed=min(1,l/max(.08,P.spd*dt*1.4));return[x/l*speed,z/l*speed]}
 // що робити далі: активне завдання, нове доручення, дошка гільдії
 const aCave=()=>{const out={g:[CAVE.start[0]-1,CAVE.start[1]+1.2],t:'виходжу нагору'};if(A_.mode==='well')return out;
  if(!flag.caveBoss){const L=CAVE.levers.find(l=>!l.on);return L?{g:[L.x,L.z-.9],t:'іду до важеля'}:{g:CAVE.boss,t:'іду на Сторожа Копалень'}}
  return caveChest.on?out:{g:CAVE.chest,t:'іду по скарб'}};
 function duty(){if(WL.on)return WL.duty();if(P.x<CX0&&A_.mode!=='fight')return aCave();if(A_.mode==='well'){const w=WL.auto();if(w)return w}if(A_.mode==='hunt'){let b=null,bd=1e9;const L=max(0,min(8,floor(P.lv/2.2)));for(const s of SPAWN){if(!live_(s)||s.cave||s.wb||s.k==='deer'||KIND[s.k].neu)continue;const q=hypot(s.p[0]-P.x,s.p[1]-P.z)+abs(LV_[s.l]-L)*26;if(q<bd){bd=q;b=s}}return b&&{g:b.p,t:'полюю: '+KIND[b.k].n}}
- if(A_.side&&!explicitQuest()&&!firstJourney()&&P.x>CX0){const cur=Object.keys(S.q).find(q=>!Q[q].main&&!Q[q].ln&&q!=='lore'&&!S.q[q].d&&Q[q].s[S.q[q].s].at?.());if(cur)Trk.id=cur;else{Trk.id=null;let b=null,bd=done?1e9:75;for(const q of SIDE)if(!st_(q)&&sideOk(q)){const f=FOLK[Q[q].g],d=hypot(f.x-P.x,f.z-P.z);if(d<bd){bd=d;b=f}}if(b)return{g:[b.x,b.z],npc:b.id,t:'іду по доручення: '+b.n};if(!chQ()&&!ST_?.cur()&&!qOn('hunt')&&!qOn('job')&&!qOn('arena')){const ar=((S.ar||0)+(S.jb||0))%3===2;return ar?{g:[FOLK.danko.x,FOLK.danko.z],npc:'danko',t:'іду на арену'}:{g:[FOLK.seira.x,FOLK.seira.z],npc:'seira',t:'іду по замовлення гільдії'}}}}
+ if(A_.mode==='quest'&&!explicitQuest()){const story=ST_?.cur()||chQ();if(story){if(!qOn(story))return null;Trk.id=story}}
+ if(A_.side&&!explicitQuest()&&!firstJourney()&&!(A_.mode==='quest'&&(ST_?.cur()||chQ()))&&P.x>CX0){const cur=Object.keys(S.q).find(q=>!Q[q].main&&!Q[q].ln&&q!=='lore'&&!S.q[q].d&&Q[q].s[S.q[q].s].at?.());if(cur)Trk.id=cur;else{Trk.id=null;let b=null,bd=done?1e9:75;for(const q of SIDE)if(!st_(q)&&sideOk(q)){const f=FOLK[Q[q].g],d=hypot(f.x-P.x,f.z-P.z);if(d<bd){bd=d;b=f}}if(b)return{g:[b.x,b.z],npc:b.id,t:'іду по доручення: '+b.n};if(!chQ()&&!ST_?.cur()&&!qOn('hunt')&&!qOn('job')&&!qOn('arena')){const ar=((S.ar||0)+(S.jb||0))%3===2;return ar?{g:[FOLK.danko.x,FOLK.danko.z],npc:'danko',t:'іду на арену'}:{g:[FOLK.seira.x,FOLK.seira.z],npc:'seira',t:'іду по замовлення гільдії'}}}}
  const id=track(),g=goal();if(!id||!g)return null;const s=Q[id].s[S.q[id].s];if(s.np){const q=s.np();return st_(q)?null:{g,npc:Q[q].g,t:'іду до: '+FOLK[Q[q].g].n}}return{g,id,npc:s.npc||s.go,t:s.npc?'іду до: '+FOLK[s.npc].n:s.t[0].toLowerCase()+s.t.slice(1)}}
-const lootNear=()=>{let b=null,bd=9.5;const add=(x,z,r,kind,ref)=>{const d=hypot(x-P.x,z-P.z);if(d<bd&&d>.2&&los(P.x+(x-P.x)*max(0,1-r/d),P.z+(z-P.z)*max(0,1-r/d))){bd=d;b=[x,z,r,kind,ref]}};for(const n of['herb','ore','note'])for(const p of NODES[n].L)if(p.t<=0&&abs(p.x-P.x)<10&&abs(p.z-P.z)<10)add(p.x,p.z,1.5,'node',p);for(const c of chests)if(!c.open&&!SPAWN.some(s=>s.c===c.c&&s.e&&!s.e.dead)&&!SPAWN.some(s=>s.c===c.c&&!s.e&&s.t<=0))add(c.x,c.z,1.3,'chest',c);for(const o of orbs)if(o.t>.6&&!o.c&&P.hp<P.mh*.8)add(o.x,o.z,.3,'orb');return b};
+const lootNear=(prizeOnly=false)=>{let b=null,bd=prizeOnly?5.5:9.5;const add=(x,z,r,kind,ref)=>{const d=hypot(x-P.x,z-P.z);if(d<bd&&d>.2&&los(P.x+(x-P.x)*max(0,1-r/d),P.z+(z-P.z)*max(0,1-r/d))){bd=d;b=[x,z,r,kind,ref]}};if(!prizeOnly)for(const n of['herb','ore','note'])for(const p of NODES[n].L)if(p.t<=0&&abs(p.x-P.x)<10&&abs(p.z-P.z)<10)add(p.x,p.z,1.5,'node',p);for(const c of chests)if(!c.open&&!SPAWN.some(s=>s.c===c.c&&s.e&&!s.e.dead)&&!SPAWN.some(s=>s.c===c.c&&!s.e&&s.t<=0))add(c.x,c.z,1.3,'chest',c);for(const o of orbs)if(o.t>.6&&!o.c&&P.hp<P.mh*.8)add(o.x,o.z,.3,'orb');return b};
 let aLoot=null,aLootT=0,aBad=[];
+ // Earned gear is not an incidental gathering node. Once combat is safe, take a
+ // single bounded detour, then let the existing retention magnet protect it.
+ let aDrop=null,aDropAt=0,aDropTried=new WeakSet;
+ const aDropStep=dt=>{
+  if(!A_.loot||A_.mode==='fight'||(typeof MT!=='undefined'&&MT.on)){aDrop=null;return null}
+  if(aDrop&&(!DRP.includes(aDrop)||aDrop.it!==aDropItem))aDrop=null;
+  if(!aDrop){let bd=13;for(const u of DRP){if(aDropTried.has(u.it)||pArea17(u.x,u.z)!==pArea17(P.x,P.z))continue;const d=hypot(u.x-P.x,u.z-P.z);if(d<bd&&(u.fl||d<1.8||los(u.x,u.z,.24))){bd=d;aDrop=u;aDropItem=u.it}}if(aDrop)aDropAt=0}
+  if(!aDrop)return null;const u=aDrop,d=hypot(u.x-P.x,u.z-P.z);
+  if((aDropAt+=dt)>4||d>15||pArea17(u.x,u.z)!==pArea17(P.x,P.z)){aDropTried.add(u.it);aDrop=null;return null}
+  aSay='підбираю здобич';if(u.fl||d<1.25)return[0,0];
+  return path(u.x,u.z,dt)
+ };let aDropItem=null;
 /* ---- авторежим не застрягає ---- */
 // клітинки біля героя, куди справді є хід по полю: лише туди можна перестрибнути
-const aHop=(a,b,F)=>{const s=new Set,q=[];for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const k=(b+v)*NW+a+u;if(F[k]<65535){s.add(k);q.push(k)}}for(let h=0;h<q.length;h++)for(const m of[q[h]+1,q[h]-1,q[h]+NW,q[h]-NW])if(!s.has(m)&&F[m]<65535&&abs(m%NW-a)<6&&abs((m/NW|0)-b)<6){s.add(m);q.push(m)}return s};
 // довжина шляху по полю з того місця, де стоїть герой (65535: шляху немає)
-const aLeft=()=>{const F=afield;if(!F)return 65535;const a=Math.round(P.x-NX),b=Math.round(P.z-NZ);let v=65535;for(let r=1;r<4&&v>=65535;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const q=F[(b+j)*NW+a+i];if(q<v)v=q}return v};
+const aLeft=()=>{const F=afield;if(!F)return 65535;const a=Math.round(P.x-NX),b=Math.round(P.z-NZ);let v=65535;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){if(!navBound(a+i,b+j))continue;const q=(b+j)*NW+a+i;if(F[q]<v&&navClear(P.x,P.z,...navPt(q),.31))v=F[q]}return v};
 const aW={k:'',m:new Map,d:1e9,t:0,n:0,back:0,bx:0,bz:0,alt:null,at:0};
 // вільне місце на відстані r0..r1 від точки, у тому ж просторі (земля чи печера)
 const aSpot=(x,z,r0,r1)=>{for(let i=0;i<40;i++){const a=R(6.3),r=R(r0,r1),X=x+cos(a)*r,Z=z+sin(a)*r;if(pArea17(X,Z)===pArea17(P.x,P.z)&&okAt(X,Z,.6))return[X,Z]}return null};
 // хід до мети з наглядом: 10 с без поступу, і пробуємо інакше
 function aGo(D,g,dt){const W=aW,k=D.t+'|'+(g[0]/6|0)+','+(g[1]/6|0)+(P.x<CX0);if(W.k!==k){W.k=k;W.m.clear();W.d=1e9;W.t=W.n=W.back=0;W.alt=null}
- if(W.back>0){W.back-=dt;return[W.bx,W.bz]}
+ if(W.back>0){W.back-=dt;return navClear(P.x,P.z,P.x+W.bx*.65,P.z+W.bz*.65,.31)?[W.bx,W.bz]:[0,0]}
  if(W.alt&&((W.at-=dt)<0||hypot(W.alt[0]-P.x,W.alt[1]-P.z)<1.5)){W.alt=null;if(W.n>2){W.n=0;W.m.clear();W.d=1e9}}
  const t=W.alt||g,m=path(t[0],t[1],dt);if(W.alt){if(W.n>2)aSay='шукаю інший шлях';return m}
  const d=hypot(g[0]-P.x,g[1]-P.z),v=aLeft();let ok=d<3||P.cb>0;if(v<(W.m.get(pKey)??65535)-1){W.m.set(pKey,v);ok=1}if(d<W.d-2){W.d=d;ok=1}
@@ -4237,11 +4322,19 @@ function aGo(D,g,dt){const W=aW,k=D.t+'|'+(g[0]/6|0)+','+(g[1]/6|0)+(P.x<CX0);if
   let o=null;for(const q in S.q)if(q!==D.id&&Q[q]&&!S.q[q].d){const p=Q[q].s[S.q[q].s].at?.();if(p&&(p[0]<CX0)===(P.x<CX0)&&hypot(p[0]-g[0],p[1]-g[1])>8){o=p;break}}W.alt=o||aSpot(P.x,P.z,9,18);W.at=20}
  return m}
 function auto(dt,free){if(aHold>0){aHold-=dt;return[0,0]}if(P.hp<P.mh*A_.pot&&S.pot>0&&!(P.qd>time)){quaff();P.qd=time+2.5}
- const foes=foesNear(cls==='warrior'||cls==='paladin'||cls==='dark'?10.5:12);if(!foes.length&&(typeof MT==='undefined'||!MT.on)&&bossE&&!bossE.dead&&!bossE.fin&&bossE.st!=='idle'&&bossE.st!=='home'&&!(bossE.ign>time)&&dist(bossE,P)<18.5&&(P.x>CX0||los(bossE.x,bossE.z)))foes.push(bossE);if(foes.length){aRest=0;aLoot=null;const m=fight(foes,free);aSay=P.hp<P.mh*.25?'тримаюся з останніх сил':`б’юся: ${(alive(tgt)?tgt:foes[0]).n}${foes.length>1?' та ще '+(foes.length-1):''}`;return m}
+ const foes=foesNear(cls==='warrior'||cls==='paladin'||cls==='dark'?10.5:12);if((typeof MT==='undefined'||!MT.on)&&bossE&&!foes.includes(bossE)&&!bossE.dead&&!bossE.fin&&bossE.st!=='idle'&&bossE.st!=='home'&&!(bossE.ign>time)&&dist(bossE,P)<18.5&&(P.x>CX0||los(bossE.x,bossE.z)))foes.push(bossE);const defendFirst=foes.filter(e=>e.st!=='idle'&&e.st!=='home'||P.pick&&e===tgt);
+ const fightNow=L=>{aRest=0;aLoot=null;const m=fight(L,free);aSay=P.hp<P.mh*.25?'тримаюся з останніх сил':`б’юся: ${(L.includes(tgt)?tgt:L[0]).n}${L.length>1?' та ще '+(L.length-1):''}`;return m};
+ if(defendFirst.length)return fightNow(defendFirst);
+ // Manual movement/fight-only retains the original fighting intent; a story
+ // traveler does not pull neutral-to-the-fight idle foes instead of rewards.
+ if(free||A_.mode==='fight'){if(foes.length)return fightNow(foes);}
+ else if(!fishing){const loot=aDropStep(dt);if(loot)return loot}
+ if(foes.length&&(A_.mode!=='quest'||WL.on))return fightNow(foes);
  if(free)return[0,0];if(A_.mode==='fight'){aSay='чекаю ворогів, веди мене';return[0,0]}if(fishing){aSay='рибалю';return[0,0]}
  if(P.hp<P.mh*.45&&P.cb<=0)aRest=1;if(aRest){if(P.hp>P.mh*.85)aRest=0;else{aSay='перепочиваю';return[0,0]}}
- if(A_.loot&&!(A_.mode==='quest'&&(explicitQuest()||firstJourney()))&&P.x>CX0){if((aLootT-=dt)<0){aLootT=.5;if(!aLoot){const l=lootNear();if(l&&!aBad.some(b=>hypot(b[0]-l[0],b[1]-l[1])<.6)){aLoot=l;aLoot.s=time}}}
-  if(aLoot&&aLoot[4]&&(aLoot[4].open||aLoot[4].t>0))aLoot=null;if(aLoot){const[x,z,r]=aLoot;if(time-aLoot.s>6){aBad.push([x,z]);if(aBad.length>12)aBad.shift();aLoot=null}else if(hypot(x-P.x,z-P.z)<=r+.15){if(aLoot[3]!=='orb'&&actIO&&(actIO.node||actIO.k==='chest'||actIO.k==='loot'))doAct();else if(aLoot[3]!=='orb'&&time-aLoot.s<3)return steer(x-P.x,z-P.z,dt);aLoot=null;aHold=.25;return[0,0]}else{aSay=aLoot[3]==='chest'?'відчиняю скриню':'збираю знахідку';return path(x,z,dt)}}}
+ const prizeOnly=A_.mode==='quest'&&!!(explicitQuest()||chQ()||ST_?.cur());if(aLoot&&prizeOnly&&aLoot[3]==='node')aLoot=null;
+ if(A_.loot&&P.x>CX0){if((aLootT-=dt)<0){aLootT=.5;if(!aLoot){const l=lootNear(prizeOnly);if(l&&!aBad.some(b=>hypot(b[0]-l[0],b[1]-l[1])<.6)){aLoot=l;aLoot.s=time}}}
+  if(aLoot&&aLoot[4]&&(aLoot[4].open||aLoot[4].t>0))aLoot=null;if(aLoot){const[x,z,r]=aLoot;if(time-aLoot.s>6){aBad.push([x,z]);if(aBad.length>12)aBad.shift();aLoot=null}else if(hypot(x-P.x,z-P.z)<=r+.15){if(aLoot[3]!=='orb'&&actIO&&(actIO.node||actIO.k==='chest'||actIO.k==='loot')&&hypot(actIO.x-x,actIO.z-z)<2&&actIO.when())doAct();else if(aLoot[3]!=='orb'&&time-aLoot.s<3)return steer(x-P.x,z-P.z,dt);aLoot=null;aHold=.25;return[0,0]}else{aSay=aLoot[3]==='chest'?'відчиняю скриню':'збираю знахідку';return path(x,z,dt)}}}
  const D=duty();if(!D){aSay='справ немає';return[0,0]}aSay=D.t;let g=D.g;const id=D.id;
  {const s_=id&&Q[id].s[S.q[id].s],lk=(id?id+S.q[id].s+'.'+S.q[id].n+'.'+(s_.k?s_.k():''):D.t)+(P.x<CX0),L=aLock.g,dl=L?hypot(L[0]-P.x,L[1]-P.z):0;if(aLock.k!==lk||(aLock.t-=dt)<0||!L||hypot(g[0]-L[0],g[1]-L[1])>.5&&(dl<4.2||hypot(g[0]-P.x,g[1]-P.z)<dl-5)){aLock.k=lk;aLock.g=[g[0],g[1]];aLock.t=id==='c4'&&S.q[id].s===1||s_?.live?.4:14}g=aLock.g}
  let I=null;for(const q of IO){if(q.na?.()||['rest','well','board','loot'].includes(q.k)||(q.k==='fish'&&(id!=='fish'||D.npc))||(q.k==='talk'&&q.f.id!==D.npc)||(q.k==='rune'&&q.n!==RUNE.filter(r=>r.on).length+1)||(q.k==='bell'&&BELL[RT.bells?.q?.[RT.bells.i]]?.io!==q))continue;let x=q.x,z=q.z;if(q.dyn){const e=q.when()&&q.dyn();if(!e)continue;q.cur=e;x=e.x;z=e.z}if(hypot(x-P.x,z-P.z)<q.r-.1&&hypot(x-g[0],z-g[1])<3.2&&q.when()){I=q;break}}
@@ -4251,8 +4344,8 @@ function auto(dt,free){if(aHold>0){aHold-=dt;return[0,0]}if(P.hp<P.mh*A_.pot&&S.
 // автоматичні розмови й дари: сторінку видно стільки, скільки треба, щоб прочитати
 let aTalk=0,aTalkK='';function autoTalk(dt){if(!autoOn)return;if($('boon').classList.contains('on')){if(A_.gift&&(aTalk+=dt)>6){aTalk=0;const L=[...document.querySelectorAll('#boon .card')];(L[L.findIndex(b=>b.dataset.own==='1')]||L[0])?.click()}return}
  if(!A_.talk)return;if(CIN){if((aTalk+=dt)>7){aTalk=0;CINE.next()}return}if(!DT){aTalk=0;return}const k=$('tt').textContent;if(k!==aTalkK){aTalkK=k;aTalk=0}aTalk+=dt;if(aTalk<1.4+k.length/24)return;const o=DT.opts();if(!o){aTalk=0;DT.next()}else if(DT.go!==undefined){aTalk=0;document.querySelectorAll('#to .opt')[DT.go]?.click()}}
-const setAuto=v=>{if(v&&WL.ar&&!WL.arTest){toast('На арені б’єшся сам','cup');v=false}autoOn=v;afield=pF=null;aLoot=null;aRest=0;$('ba').setAttribute('aria-pressed',v);if(!v)aSay=''};
-function autoUI(){const seg=(k,L)=>L.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(A_[k])===String(v)}">${t}</button>`).join('');$('au_').innerHTML=`<li><b>Що робить</b><div class="sg">${seg('mode',[['quest','Завдання'],['hunt','Полювання'],...(P.lv>=10||S.ab.m?[['well','Ключі']]:[]),['fight','Лише бій']])}</div></li><li><b>Пити зілля</b><div class="sg">${seg('pot',[[.3,'менше 30%'],[.45,'менше 45%'],[.65,'менше 65%']])}</div></li>`+[['side','Брати побічні доручення'],['loot','Збирати знахідки та скрині'],['talk','Гортати розмови'],['gift','Обирати дари й таланти'],['craft','Майструвати речі'],['gear','Вдягати кращі речі']].map(([k,t])=>`<li><b>${t}</b><div class="sg">${seg(k,[[1,'так'],[0,'ні']])}</div></li>`).join('');$('au_').querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;A_[b.dataset.k]=isNaN(v)?v:+v;saved.auto=A_;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}pF=null;autoUI()})}
+const setAuto=v=>{if(v&&WL.ar&&!WL.arTest){toast('На арені б’єшся сам','cup');v=false}autoOn=v;afield=pF=null;aLoot=null;aDrop=null;aDropTried=new WeakSet;aRest=0;$('ba').setAttribute('aria-pressed',v);if(!v)aSay=''};
+function autoUI(){const seg=(k,L)=>L.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(A_[k])===String(v)}">${t}</button>`).join('');$('au_').innerHTML=`<li><b>Що робить</b><div class="sg">${seg('mode',[['quest','Завдання'],['hunt','Полювання'],...(P.lv>=10||S.ab.m?[['well','Ключі']]:[]),['fight','Лише бій']])}</div></li><li><b>Пити зілля</b><div class="sg">${seg('pot',[[.3,'менше 30%'],[.45,'менше 45%'],[.65,'менше 65%']])}</div></li>`+[['side','Брати побічні доручення'],['loot','Іти за здобиччю та скринями (випалі речі не губляться)'],['talk','Гортати розмови'],['gift','Обирати дари й таланти'],['craft','Майструвати речі'],['gear','Вдягати кращі речі']].map(([k,t])=>`<li><b>${t}</b><div class="sg">${seg(k,[[1,'так'],[0,'ні']])}</div></li>`).join('');$('au_').querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;A_[b.dataset.k]=isNaN(v)?v:+v;saved.auto=A_;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}pF=null;autoUI()})}
 $('bt').onclick=()=>{if(paused)return;autoUI();dlg('aut',1)};$('ac').onclick=()=>dlg('aut',0);$('ago').onclick=()=>{dlg('aut',0);setAuto(true)};
 
 function quaff(){if(S.pot<=0||P.dead||P.hp>=P.mh)return;if(WL.ar&&WL.arena.pot++){toast('На арені одне зілля на бій','pot');return}S.pot--;hev('pot');LIT_.e('pot');feed('Випито зілля, лишилося '+S.pot,'pot','#ffb0a8');heal(P.mh*(S.brew?.6:.4)*(1+.1*S.hm.b.g));for(let k=0;k<12;k++)spark(P.x+R(-.5,.5),ground(P.x,P.z)+R(.3,1.6),P.z+R(-.5,.5),0,2,0,.5,.6,[1,.4,.45]);sfx('pot');ground_('holy',P.x,P.z,1.5,.9,'#ff9aa8');hudT=0}
@@ -4494,7 +4587,7 @@ function dropIt(it,x,z){if(DRP.length>7){take(DRP.shift(),1);}let q=null;if(!okA
  const u=DPL.pop()||(()=>{const g=new T.Group(),b=beamM(),h=halo_('#fff',1.6);h.position.y=.55;scene.add(g);g.add(b.m,h);return{g,b,h}})(),G=new T.Group(),z_=tSet(cls,it),m=z_?tMesh(z_):new T.Mesh(aGeo(cls,it)||itGeo(it,cls),aMat(cls,it));m.frustumCulled=false;m.castShadow=!phone;G.add(m);if(z_){m.position.set(-m.c21[0],-m.c21[1],-m.c21[2]);G.position.y=.62}else if(it.s==='b'){const K=mkCloak(hero,cls,it);hero.g.remove(K.m);K.m.position.set(0,-NECKF[cls][0],-NECKF[cls][1]);G.add(K.m);G.kg=K.m.geometry;m.position.y=0;G.position.y=1.0}else G.position.y=.62;if(it.s==='w')m.rotation.z=.5;G.scale.setScalar(z_?{h:1.5,s:1.05,b:.75}[it.s]:DSC[it.s]);u.g.add(G);u.G=G;u.it=it;u.b.u.c.value.set(RC[it.r]);u.h.material.uniforms.c.value.set(RC[it.r]);u.b.u.z.value.set(.7+.22*it.r,2.4+1.1*it.r);u.b.m.visible=it.r>1;u.x0=P.x;Object.assign(u,{x,z,t:0,y:.9,vy:4.6,fl:0});u.g.visible=true;u.g.position.set(x,ground(x,z)+.9,z);DRP.push(u);if(it.r>3){sfx('chest',{x,z,v:.8});ground_('ring',x,z,3.4,.8,RC[it.r])}return u}
 const dropOff=u=>{u.g.visible=false;u.g.remove(u.G);u.G.kg?.dispose();u.G=null;DPL.push(u)};
 function take(u,far){const it=u.it;dropOff(u);give(it)}
-function give(it,q){LIT_.e('item',it.r);S.bag.push(it);if(it.p&&!S.lc[it.p]){S.lc[it.p]=1;feed(`Легендарних речей: ${Object.keys(S.lc).length} із ${Object.keys(LGI).length}`,'crown',RC[5])}if(autoOn&&A_.craft&&S.bag.length>18){const W=weak_().filter(b=>b!==it);if(W.length>3){W.forEach(scrap);feed('Розібрано слабкі речі: '+W.length,'anvil','#d9cfae')}}if(S.bag.length>BAGN){const w=weak_().filter(b=>b!==it).sort((a,b)=>itSc(a)-itSc(b))[0];if(w){scrap(w);feed('Сумка повна, розібрано слабку річ: '+w.n,'bag','#d9cfae')}else{S.bag.pop();(S.reserve12||(S.reserve12=[])).push(it);feed('Немає вільного місця. У резерві: '+it.n,'bag','#d9cfae')}}
+function give(it,q){LIT_.e('item',it.r);S.bag.push(it);if(it.p&&!S.lc[it.p]){S.lc[it.p]=1;feed(`Легендарних речей: ${Object.keys(S.lc).length} із ${Object.keys(LGI).length}`,'crown',RC[5])}if(autoOn&&A_.craft&&S.bag.length>18){const W=weak_().filter(b=>b!==it);if(W.length>3){W.forEach(scrap);feed('Розібрано слабкі речі: '+W.length,'anvil','#d9cfae')}}if(S.bag.length>BAGN){const w=autoOn&&A_.craft?weak_().filter(b=>b!==it).sort((a,b)=>itSc(a)-itSc(b))[0]:null;if(w){scrap(w);feed('Сумка повна, розібрано слабку річ: '+w.n,'bag','#d9cfae')}else{S.bag.pop();(S.reserve12||(S.reserve12=[])).push(it);feed('Немає вільного місця. У резерві: '+it.n,'bag','#d9cfae')}}
 
  const dst=ringTarget(it),up=better(it),yes=upG(it),au=autoOn&&A_.gear&&yes&&!S.eq[dst]?.lock12&&!(S.eq[dst]?.p&&!it.p&&up<itSc(S.eq[dst])*.25);feed(it.n,'bag',RC[it.r]);sfx(it.r>3?'level':'orb',{v:it.r>3?.8:.6});if(au)wear_(it,1);if(!q)card_(it,up,au);if(!S.seen.bag1){S.seen.bag1=1;toast(au?'Перша річ! Вона вже на тобі':'Перша річ! Торкнися «Надягти» або відкрий сумку в меню','bag')}save();badge()}
 /* картка знахідки: одним дотиком надягти */
@@ -5407,8 +5500,9 @@ let arm=0;T_.addEventListener('input',()=>arm=0);$('svi').onclick=async()=>{if(T
 function openBook(){const C=CLS[cls],row=(a,b,i)=>`<li><span>${i?ico(i):''}${a}</span><b>${b}</b></li>`;$('bs1').innerHTML=row('Клас',C.n+', рівень '+P.lv+((S.q.c9?.d||saved.per[cls]?.wd?.[0]?.S?.q?.c9?.d)?', Ліхтарник':''),{warrior:'eW',paladin:'eP',hunter:'eH',mage:'eM',dark:'eD',spear:'eS'}[cls])+(WL.arena.rank()?row('Звання арени',WL.arena.rank(),'cup'):'')+row('Здоров’я',Math.ceil(P.hp)+' / '+Math.round(P.mh),'heal')+row('Шкода удару',Math.round(P.dm),C.sk[0][1])+row('Критичний удар',Math.round(P.crit*100)+'%','heavy')+row('Швидкість',P.spd.toFixed(1),'dash')+row('Менше шкоди по тобі',Math.round((1-P.arm)*100)+'%','armor')+row('Знайдені місця',CAMPS.filter((_,i)=>S.seen['c'+i]).length+' із '+CAMPS.length,'map')+row('Ватажки',bossL().filter(b=>bossDone(b[0])).length+' із '+bossL().length,'skull')+row('Легендарні речі',Object.keys(S.lc).length+' із '+Object.keys(LGI).length,'crown')+row('Речі',Object.keys(GR).map(k=>`<i style="font-style:normal;color:${RC[S.gr[k]]}">${ROM[S.gr[k]]||'–'}</i>`).join(' '),'charm')+`<li class="bag">${[['pot',S.pot+'/'+S.potM],['coin',S.coin],['herb',S.it.herb||0],['ore',S.it.ore||0],['fish',S.it.fish||0],['hide',S.it.hide||0],['ember',S.it.ember||0],['shell',S.it.shell||0],['core',S.it.core||0]].map(q=>`<b>${ico(q[0])}${q[1]}</b>`).join('')}</li>`+(P.bn.length?`<li id="gifts">${P.bn.map(b=>ico(bIc(b))).join('')}</li>`:'');const o=[];for(const id of[...MAIN,...SIDE,'hunt','job','arena','lore']){const q=S.q[id];if(!q)continue;const s=Q[id].s[q.s];o.push(`<li class="${q.d?'d':''}"><b>${ico(QI[id]||(Q[id].main||Q[id].chain?'lamp':'excl'))}${Q[id].main?'Розділ '+(MAIN.indexOf(id)+1)+'. ':''}${Q[id].n}</b><span>${q.d?'Виконано':s.t+((s.n||1)>1?`: ${q.n} з ${s.n}`:'')}</span>${q.d?'':`<button class="pickQuest" data-qid="${id}" aria-pressed="${track()===id}">${track()===id?'◆ На маршруті':'◇ Відстежувати'}${track()===id&&routeClue(id)?' · '+routeClue(id):''}</button>`}</li>`)}S.lore.forEach((_,i)=>o.push(`<li><b>${ico('page')}Сторінка ${i+1}</b><span>${LORE[i]}</span></li>`));o.push('<li class="hh">Ватажки цієї землі</li>',...bossL().sort((a,b)=>!!bossDone(a[0])-!!bossDone(b[0])||a[3]-b[3]).map(([n,w,x,l])=>`<li class="${bossDone(n)?'d':''}"><b>${ico('skull')}${n}</b><span>${bossDone(n)?'Здолано':`Рівень ${l}. ${w}`}</span></li>`),'<li class="hh">Легендарні речі</li>',...Object.keys(LGI).sort((a,b)=>(LGI[b].w===WLD)-(LGI[a].w===WLD)||LGI[a].w-LGI[b].w).map(k=>{const L=LGI[k];return`<li class="${S.lc[k]?'d':''}"><b>${ico(L.s==='w'?eqIc.w[cls]:eqIc[L.s])}${typeof L.n==='string'?L.n:L.n[cls]}</b><span>${S.lc[k]?'Є. ':`${L.b}, ${['Краї Ліхтарів','Полуденні Землі','Підгір’я','Біловерх’я','Тисяча Островів'][L.w]}. `}${L.d}</span></li>`}));$('bq1').innerHTML=o.join('');for(const b of $('bq1').querySelectorAll('[data-qid]'))b.onclick=()=>{const id=b.dataset.qid;pinQuest(id);dlg('book',0);toast('На маршруті: '+Q[id].n,'map')};LIT_.book();dlg('book',1)}
 const AC=[[1,.97,.82],[.95,.62,.2],[.75,1,.55],[1,1,1],[.55,1,.75],[1,.8,.5],[.85,.6,1],[1,.55,.25],[1,1,.95]],HI=[.62,.8,1];
 let vnT=0;function world(dt){
- pGuard17();let ix=(keys.r||0)-(keys.l||0)+(st?st.dx:0),iz=(keys.d||0)-(keys.u||0)+(st?st.dy:0),l=hypot(ix,iz);if(l>1){ix/=l;iz/=l;l=1}if(l<.14||P.dead)ix=iz=l=0;if(autoOn&&!P.dead){if(l)auto(dt,1);else{[ix,iz]=auto(dt);l=hypot(ix,iz)}}P.cb=max(0,(P.cb||0)-dt);const V_=P.spd*spdK()*(P.cb>0?1:1.35)*(P.sl>time?.55:1);
+ pGuard17();let ix=(keys.r||0)-(keys.l||0)+(st?st.dx:0),iz=(keys.d||0)-(keys.u||0)+(st?st.dy:0),l=hypot(ix,iz);if(l>1){ix/=l;iz/=l;l=1}if(l<.14||P.dead)ix=iz=l=0;const guided=autoOn&&!P.dead&&!l;if(autoOn&&!P.dead){if(l)auto(dt,1);else{[ix,iz]=auto(dt);l=hypot(ix,iz)}}P.cb=max(0,(P.cb||0)-dt);const V_=P.spd*spdK()*(P.cb>0?1:1.35)*(P.sl>time?.55:1);
  const k=1-Math.exp(-dt*(WL.ar&&WL.arena.slip||13));P.vx+=(ix*V_-P.vx)*k;P.vz+=(iz*V_-P.vz)*k;if(P.dash>0){P.dash-=dt;P.vx=P.dx*17;P.vz=P.dz*17;if(fr%2===0)FXC.dash()}
+ if(guided&&!P.charge&&P.dash<=0)navBrake(ix,iz,V_,dt);
  if(!P.charge)go(P,P.vx*dt,P.vz*dt,.32);heroStep(dt);P.inv-=dt;P.atk-=dt;{const cb=en.some(e=>!e.dead&&(e.st==='chase'||e.st==='wind')&&dist(e,P)<13);if(cb)P.cb=2.5;if(P.reg>0||!cb)P.mp=clamp(P.mp+P.reg*dt,0,P.mm);if(!cb)P.hp=min(P.mh,P.hp+P.mh*.03*dt)}
  // Input buffer; one accepted action per update. Dodge is immediate, then prepared skills, then basic attack.
  for(const s of SK){s.t=max(0,s.t-dt);if(s.q>0)s.q=max(0,s.q-dt)}
