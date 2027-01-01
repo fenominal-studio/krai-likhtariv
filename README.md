@@ -20,3 +20,17 @@
 Інші джерела надані власником проєкту; їхні вихідні права та авторство не змінюються внаслідок оптимізації. [Умови Meshy](https://www.meshy.ai/terms-of-use).
 
 Нові моделі другої партії (публічні сторінки Meshy, надані власником файли): [Stylized Brown Grizzly Bear](https://www.meshy.ai/posts/stylized-brown-grizzly-bear-01a20ca4-706f-75e8-98d2-c86dc4c2dcaf), [Snow Leopard](https://www.meshy.ai/posts/stylized-snow-leopard-figure-01a20c17-62cb-72b9-a848-98708f158124), [Void Crystal Panther](https://www.meshy.ai/posts/void-crystal-black-panther-01a25bf0-cc85-700c-b660-1af2f716ed05), [Glowing Veined Wild Boar](https://www.meshy.ai/posts/glowing-veined-wild-boar-01a20de2-7dce-721c-a5d8-5aeedd8f8614), [Desert Caravan Camel](https://www.meshy.ai/posts/desert-caravan-ornate-camel-01a24d92-39b7-7572-a12a-5ca9b49cfc34), [Veteran adventurer](https://www.meshy.ai/uk/posts/01a1dbdf-fa44-7093-94c2-5b63e94faa9f), [Dwarf](https://www.meshy.ai/posts/01a1dbe0-2734-7241-a8b9-5bdb8054bce4). Модифікації: мобільна геометрія, текстури, власні рухи; у двох NPC збережено вихідний Mixamo Running. Авторство та ліцензії джерел не змінено.
+
+### Мешканці (Meshy, 01.01.2027)
+
+Вісім наданих власником статичних GLB було спрощено та оснащено скелетами з анімаціями. Вони використовуються для 35 наявних NPC за ролями у п’яти землях; новий набір завантажується лише для поточної землі. Імена, діалоги, завдання та колізії залишені без змін.
+
+Сторінки Meshy, відібрані для цих жителів (візуальне зіставлення; права й умови початкових моделей залишаються чинними):
+- [Молода жителька](https://www.meshy.ai/posts/medieval-woman-01a22dbe-8622-747d-b8f1-d0858bf801e2)
+- [Фермер](https://www.meshy.ai/uk/posts/medieval-farmer-realistic-3d-game-character-01a191fe-fecb-73e5-8fe2-dd23cb35eea2)
+- [Коваль](https://www.meshy.ai/posts/medieval-blacksmith-in-leather-apron-01a1fa8d-56cc-70ea-ac01-2b5f57d84cb1)
+- [Літня жителька](https://www.meshy.ai/uk/posts/elderly-peasant-woman-character-01a1f0d6-5467-75c4-ae45-3dd735017c5a)
+- [Вартовий](https://www.meshy.ai/posts/medieval-guard-in-yellow-tunic-01a1f461-0310-7604-b064-8ebcb1c1cf5b)
+- [Пустельний мешканець](https://www.meshy.ai/posts/desert-nomad-in-dark-robes-01a1ed3a-de35-77b4-b05d-40aea4e799c4)
+- [Мешканка / господиня](https://www.meshy.ai/posts/stylized-medieval-peasant-woman-01a1fa8d-567f-726c-9458-29e175f22e9c)
+- [Мешканець / писар](https://www.meshy.ai/posts/stylized-medieval-peasant-man-01a1fa8d-5646-7726-abc5-41ff28a7c3fd)
