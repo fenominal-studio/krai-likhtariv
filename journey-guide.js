@@ -76,7 +76,7 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
  signal.addEventListener('abort',()=>focus(''),{once:true});
  // Existing one-shot hints retain their saved completion; no second tutorial wheel.
  for(const h of HNS){if(h.k==='bag')h.t='Нова річ: портрет → предмет → «Надягти». ▲/▼ показують зміну сили.';if(h.k==='tal')h.t='Є очко: меню → «Таланти» → обери вузол → «Вивчити».'}
- const seenHero=Object.values(saved.per||{}).some(h=>(h.w||0)>0||h.S?.q?.c1?.d||h.lv>4);
+ const seenHero=(saved.roster?[saved.per?.[saved.last]]:Object.values(saved.per||{})).some(h=>(h?.w||0)>0||h?.S?.q?.c1?.d||h?.lv>4);
  if(seenHero&&!('jgSeen' in saved.hn))saved.hn.jgSeen=1;
  const contextual=(k,t,e,w)=>HNS.push({k,t,e,w:()=>!saved.hn.jgSeen&&w(),d:()=>(hintKey()===k&&hintAge()>8)||document.activeElement===e()});
  contextual('petGuide','Поза боєм натисни «⇄ Ведмідь», щоб він відволікав ворогів. «Лікувати» — для активного звіра.',()=>document.querySelector('.bond-swap'),()=>WLD===0&&track()==='c1'&&cls()==='hunter'&&!!document.querySelector('.bond-swap')&&S.q.c1?.s>=2&&P.cb<=0);

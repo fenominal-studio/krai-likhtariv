@@ -8,7 +8,7 @@
   const json=raw=>{try{return typeof raw==='string'?JSON.parse(raw):null}catch{return null}};
   // Deliberately permissive for old, sparse heroes and future fields. Never merge
   // two different character states: rewards and their claim markers travel together.
-  const valid=o=>isObj(o)&&isObj(o.per)&&Object.entries(o.per).every(([k,h])=>/^[a-zA-Z0-9_-]{1,80}$/.test(k)&&!['__proto__','constructor','prototype'].includes(k)&&isObj(h)&&(!('w' in h)||Number.isInteger(h.w)&&h.w>=0&&h.w<=4));
+  const valid=o=>isObj(o)&&isObj(o.per)&&Object.entries(o.per).every(([k,h])=>/^[a-zA-Z0-9_-]{1,80}$/.test(k)&&!['__proto__','constructor','prototype'].includes(k)&&isObj(h)&&(!('w' in h)||Number.isInteger(h.w)&&h.w>=0&&h.w<=4))&&(!G.KLCharacters||G.KLCharacters.structure(o));
   const getState=raw=>{const o=json(raw);return valid(o)?o:null};
   const wrapper=raw=>{const o=json(raw);return o?.v===1&&getState(o.data)?o:null};
   let initialized=false,memory=null,baseline=null,known=false,dirty=false,problem='',
@@ -147,5 +147,11 @@
     if(!keepUndo)try{G.localStorage.removeItem(UN)}catch{}
     return true;
   }
-  G.KLSaveGuard=Object.freeze({load,persist,bind,paint,retry:retryNow,replace,undoRaw,safeToReload:()=>!dirty||!Object.keys(memory?.per||{}).length,status:()=>({dirty,problem,tabCopy,hasCheckpoint:!!backupRaw})});
+  // Roster changes are transactions, unlike autosave drafts. If a write fails,
+  // keep the current character, every archived character and the import undo intact.
+  function commitRoster(o){
+    load();if(!valid(o)||dirty)return false;
+    try{const raw=JSON.stringify(o);if(!getState(raw))return false;needUnchanged();G.localStorage.setItem(KEY,raw);committed(o,raw);return true}catch{return false}
+  }
+  G.KLSaveGuard=Object.freeze({load,persist,bind,paint,retry:retryNow,replace,undoRaw,commitRoster,safeToReload:()=>!dirty||!Object.keys(memory?.per||{}).length,status:()=>({dirty,problem,tabCopy,hasCheckpoint:!!backupRaw})});
 })(globalThis);
