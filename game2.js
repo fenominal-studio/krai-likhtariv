@@ -1612,6 +1612,7 @@ const DVH={"gamm":"a1690b8c7b","gamm_a":"8e2f72f309","gantl":"1c993e198e","gantl
 const RIGS=await(async()=>{const b64=(await RGF).trim();let u8;if(typeof Uint8Array.fromBase64==='function')u8=Uint8Array.fromBase64(b64);else{const raw=atob(b64);u8=new Uint8Array(raw.length);for(let j=0;j<raw.length;j++)u8[j]=raw.charCodeAt(j)}await skReady;const buf=await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),jl=new DataView(buf).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,jl))),TA={i2:Int16Array,u2:Uint16Array,u1:Uint8Array,f4:Float32Array};
  const get=a=>new TA[a[2]](buf.slice(4+jl+a[0],4+jl+a[0]+a[1]*TA[a[2]].BYTES_PER_ELEMENT)),und=(a,k)=>{for(let i=k;i<a.length;i++)a[i]+=a[i-k];return a};return{H,get,und,c:{}}})();
 /* моделі героїв від автора гри: власні вершини й ваги, рухи спільні з рештою людей */
+const meshyNpcMatP=import('./meshy-npc-loader.js').then(({readMeshyNpc})=>readMeshyNpc(RIGS,T,M,mat,U,'meshyKremin.fit.gz','meshyKremin',221,['Idle', 'Walk', 'Run', 'Interact', 'WorkForge'])).catch(()=>null);
 let AMOK=0,STOK=0;const ownRig=async(p,nm,tag)=>{try{const b_=await p,sz=new DataView(b_).getUint32(0,true),h_=JSON.parse(new TextDecoder().decode(new Uint8Array(b_,4,sz))),ty={u1:Uint8Array,u2:Uint16Array,i2:Int16Array,f4:Float32Array},old=RIGS.get;if(h_[nm]?.n.join()!==RIGS.H.Paladin.n.join())throw Error('кістки');
  RIGS.get=a=>a[3]===tag?new ty[a[2]](b_.slice(4+sz+a[0],4+sz+a[0]+a[1]*ty[a[2]].BYTES_PER_ELEMENT)):old(a);h_[nm].a=RIGS.H.Paladin.a;Object.assign(RIGS.H,h_);return 1}catch(e){console.warn(nm+': запасний вигляд',e);return 0}};
 AMOK=await ownRig(AMF,'Amethyst',57);STOK=await ownRig(STF,'Strider',58);
@@ -1939,9 +1940,54 @@ const NPC=[
 const NRIG={duban:['smith',1.30,{a:'#5a4a5f',b:'#e0ae42',hair:'#8f8a88'}],kremin:['smith',1.26,{a:'#7a4a34',b:'#3f3a44',hair:'#2a2224'},[['hammer','GripR',[0,0,0],[1.4,0,0],1.15]]],muha:['baker',1.24,{a:'#7a4f9a',b:'#5fd0c0',hair:'#c9a05a',k:.75}],hanna:['baker',1.26,{a:'#a8482e',b:'#f0dcb4',hair:'#6a3e2c',k:.7}],solya:['herbalist',1.22,{a:'#dfe6ea',b:'#5fa0b0',k:.7}],triska:['villager',1.24,{a:'#4a5f7a',b:'#d9c08a',hair:'#5a4438',k:.75}],opal:['mage',1.24,{a:'#2f7f86',b:'#e0c8ff',hair:'#d9d2e0',k:.7}],
  tur:['knight',1.34,{a:'#7a3a2c',b:'#8f98a4',hair:'#2a2224',k:.6}],hudzyk:['boy',1.08,{a:'#c98a3a',b:'#5a4a5f',hair:'#c9582e',hl:.9}],yavora:['baker',1.26,{a:'#8f6444',b:'#5a5048',hair:'#a8482e',k:.7},[['hammer','GripR',[0,0,0],[1.4,0,0],1]]],zhar:['baker',1.34,{a:'#c4482f',b:'#3a3038',hair:'#ff9a4c',k:.8},[['hammer','GripR',[0,0,0],[1.4,0,0],1.3]]],
  spor:['herbalist',1.24,{a:'#5f4a8a',b:'#7fe0d0',k:.75}],iney:['archer',1.28,{a:'#a9c4e0',b:'#5a6a86',hair:'#e6eef4',k:.75}],sofron:['elder',1.28,{a:'#c9a05a',b:'#4a4058',k:.7}],guardw:['knight',1.30,{a:'#8f98a4',b:'#7a5236',k:.5},[['shield','GripL',[0,0,0],[0,1.2,0],1],['staff','GripR',[0,0,0],[.02,0,0],1.05]]],guarde:['knight',1.30,{a:'#8f98a4',b:'#a8482e',k:.5},[['shield','GripL',[0,0,0],[0,1.2,0],1],['staff','GripR',[0,0,0],[.02,0,0],1.05]]]};
-const folkPose=(f,t)=>npcPose(f,t);
-const folk=NPC.map(([id,n,role,o,at,ry])=>{let[x,z]=typeof at==='string'?PLACE[at]:at;for(let k=0;k<50&&near_(x,z,.5).some(s=>hypot(x-s[0],z-s[1])<s[2]+.45);k++){x+=cos(k*2.4)*.15*Math.sqrt(k);z+=sin(k*2.4)*.15*Math.sqrt(k)}const nr=NRIG[id],p=nr?(()=>{const r=mkRig(nr[0],nr[2],M.foe),g=new T.Group();g.add(r.mesh);const s=nr[1];g.scale.setScalar(s);scene.add(g);if(nr[3])for(const[n,b,of,ro,k]of nr[3]){const m=gearMesh(n,{br:1.15});m.position.set(...of);m.rotation.set(...ro);m.scale.setScalar(k||1);r.bones[r.id[b]].add(m)}return{g,ms:[r.mesh],s:s*(id==='hudzyk'?.62:.82),sc:s,rig:r}})():bakeMan(man(o));p.g.position.set(x,ground(x,z),z);p.g.rotation.y=ry;block(x,z,.35);return{id,n,role,p,x,z,r:ry}});
+const meshyNpcMat=await meshyNpcMatP;
+const meshyNpcOutline=outMat('#67816c');meshyNpcOutline.vertexShader=meshyNpcOutline.vertexShader.replace('objectNormal)*.034','objectNormal)*.009');
+function meshyNpcMake(nr){
+ const r=mkRig('meshyKremin',{br:.98},meshyNpcMat.foe),g=new T.Group(),sc=1.12;
+ r.mesh.mm=meshyNpcMat;g.add(r.mesh);g.scale.setScalar(sc);scene.add(g);
+ const m=r.G.h.mount['hammer'];const prop=gearMesh('hammer',{br:.96});r.bones[r.id[m.bone]].add(prop);prop.position.fromArray(m.p);prop.quaternion.fromArray(m.q);prop.scale.setScalar(m.scale);prop.visible='hammer'==='bow';r.lay('Idle',0,1);r.show(1);
+ return {g,ms:[r.mesh],s:sc*.82,sc,rig:r,meshyNpc:true,meshyProp:prop};
+}
+function meshyNpcPose(f,t){
+ const r=f.p.rig,a=f.meshyMotion||(f.meshyMotion={t:0,last:t,clip:'Idle',age:0,greet:false,work:0,arm:0});
+ const dt=clamp(t-a.last,0,.11);a.last=t;const d=hypot(P.x-f.x,P.z-f.z),talking=DT&&talkF===f;let clip='Idle',at=0;
+ if(d>13&&((a.skip=(a.skip||0)+1)%3))return;
+ if(d>11)a.greet=false;
+ if('hammer'==='hammer'){
+  // At the fixed workbench, act only in the work orientation. Hide the hammer when addressing the player.
+  let e=f.p.g.rotation.y-f.r; e=Math.atan2(sin(e),cos(e));const working=!talking&&!f.act&&d>4.8&&abs(e)<.16;
+  if(working){clip='WorkForge';a.work=(a.work+dt)%r.clip.WorkForge.d;at=a.work;}
+  else if(talking||f.act>0){clip='Interact';}
+  else a.work=0;
+  f.p.meshyProp.visible=working;
+ }else{
+  if(talking||f.act>0)clip='Talk';
+  else if((d<5&&!a.greet)||a.arm>0){if(!a.greet){a.greet=true;a.arm=r.clip.Greet.d}a.arm=max(0,a.arm-dt);clip='Greet';at=r.clip.Greet.d-a.arm;}
+ }
+ if(a.clip!==clip){a.age=0;a.t=0;}else a.age+=dt;a.clip=clip;a.t+=dt;
+ if(clip!=='WorkForge'&&clip!=='Greet')at=a.t%r.clip[clip].d;
+ r.lay(clip,at,1);r.show(a.age<.18?1-Math.exp(-max(.02,dt)*24):1);a.at=at;
+}
+const folkPose=(f,t)=>f.p.meshyNpc?meshyNpcPose(f,t):npcPose(f,t);
+const folk=NPC.map(([id,n,role,o,at,ry])=>{let[x,z]=typeof at==='string'?PLACE[at]:at;for(let k=0;k<50&&near_(x,z,.5).some(s=>hypot(x-s[0],z-s[1])<s[2]+.45);k++){x+=cos(k*2.4)*.15*Math.sqrt(k);z+=sin(k*2.4)*.15*Math.sqrt(k)}const nr=NRIG[id],p=meshyNpcMat&&id==='kremin'&&nr?meshyNpcMake(nr):nr?(()=>{const r=mkRig(nr[0],nr[2],M.foe),g=new T.Group();g.add(r.mesh);const s=nr[1];g.scale.setScalar(s);scene.add(g);if(nr[3])for(const[n,b,of,ro,k]of nr[3]){const m=gearMesh(n,{br:1.15});m.position.set(...of);m.rotation.set(...ro);m.scale.setScalar(k||1);r.bones[r.id[b]].add(m)}return{g,ms:[r.mesh],s:s*(id==='hudzyk'?.62:.82),sc:s,rig:r}})():bakeMan(man(o));p.g.position.set(x,ground(x,z),z);p.g.rotation.y=ry;block(x,z,.35);return{id,n,role,p,x,z,r:ry}});
 const FOLK=Object.fromEntries(folk.map(f=>[f.id,f]));
+// A small stationary forging stand aligned to the hammer's real contact point. It never rotates when the NPC turns to talk.
+if(FOLK.kremin?.p.meshyNpc){
+ const f=FOLK.kremin,sc=f.p.sc,g=new T.Group(),rot=f.r,dx=(-.27*cos(rot)+.50*sin(rot))*sc,dz=(.27*sin(rot)+.50*cos(rot))*sc;
+ g.position.set(f.x+dx,ground(f.x+dx,f.z+dz),f.z+dz);g.rotation.y=rot;g.scale.set(sc,sc*.816,sc);scene.add(g);
+ const addShape=(geo,c,x,y,z,rz=0)=>{const n=geo.attributes.position.count,col=new T.Color(c),co=new Float32Array(n*3);for(let i=0;i<n;i++){co[3*i]=col.r;co[3*i+1]=col.g;co[3*i+2]=col.b}geo.setAttribute('aCol',new T.BufferAttribute(co,3));geo.setAttribute('aEdge',new T.BufferAttribute(new Float32Array(n*3).fill(9),3));geo.setAttribute('aGlow',new T.BufferAttribute(new Float32Array(n),1));const m=new T.Mesh(geo,M.prop);m.position.set(x,y,z);m.rotation.z=rz;m.castShadow=!phone;m.receiveShadow=true;g.add(m);return m};
+ addShape(new T.CylinderGeometry(.25,.29,.39,9),'#79583e',0,.195,0);
+ addShape(new T.CylinderGeometry(.14,.22,.07,8),'#59616a',0,.425,0);
+ addShape(new T.CylinderGeometry(.20,.14,.12,4),'#545a61',0,.51,0).rotation.y=Math.PI*.25;
+ // Bevelled forged work face with anvil horn rather than an exposed primitive cube.
+ const sh=new T.Shape();sh.moveTo(-.27,-.12);sh.lineTo(.24,-.12);sh.lineTo(.32,-.04);sh.lineTo(.32,.04);sh.lineTo(.24,.12);sh.lineTo(-.27,.12);sh.closePath();
+ const top=new T.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:true,bevelSegments:1,bevelThickness:.018,bevelSize:.018,steps:1});top.rotateX(-Math.PI/2);addShape(top,'#747b80',0,.598,0);
+ addShape(new T.ConeGeometry(.118,.27,6),'#68737a',.39,.592,0,-Math.PI/2);
+ addShape(new T.BoxGeometry(.11,.042,.068),'#aa7952',0,.662,-.04);
+ // Keep the bench collision small and in the NPC's immediate workspace.
+ block(g.position.x,g.position.z,.27*sc);f.p.meshyBench=g;
+}
+
 /* ============ СЯЙВО: ореоли, іскри, пелюстки й сніг ============ */
 const ptMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{uT:U.uT,uH:{value:800}},
  vertexShader:`attribute vec3 aC;attribute vec4 aD;uniform float uT,uH;varying vec3 c;varying vec2 k;varying float r;void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=aD.x*uH/-v.z*(aD.z>.5?1.:.9+.1*sin(uT*4.+aD.y));c=aC;k=aD.zw;r=aD.y+uT*(aD.z>.5?1.3:0.);}`,
@@ -2956,7 +3002,7 @@ for(let i=0,n=0;i<0;i++){const x=R(-HX,HX),z=R(-HX,HX),l=landAt(x,z);if((n<9?l!=
 const chests=CAMPS.filter(c=>!c.spark).map(c=>{const mk=o=>{const q=new Col();box(q,'#8a5230',[0,.26,0],[.95,.5,.62],{jit:.5});for(const x of[-.36,0,.36])box(q,'#d9a648',[x,.27,0],[.09,.54,.66]);q.at(0,.5,o?-.32:0,0,1,()=>{const g=CYL(.32,.32,.95,8);q.add(g,'#9a5f38',{r:[o?-1.1:0,0,PI/2],p:[0,o?.18:0,0],s:[1,1,1]})});box(q,'#ffe08a',[0,.40,.33],[.16,.18,.06],{glow:.6});{const s9=seed;for(const x of[-1,1])for(const z of[-1,1]){box(q,'#b8842e',[x*.45,.08,z*.28],[.14,.17,.14],{edge:0});box(q,'#5e3822',[x*.36,-.01,z*.22],[.15,.1,.15],{edge:0})}box(q,'#6a3f28',[0,.47,.315],[.93,.06,.04],{edge:0});for(const x of[-1,1])q.add(new T.TorusGeometry(.085,.022,4,8,PI),'#d9a648',{p:[x*.5,.33,0],r:[PI,PI/2,0],edge:0});q.add(new T.OctahedronGeometry(.07),'#7fe0d0',{p:[0,.41,.375],s:[1,1.2,.5],glow:.6,edge:0});seed=s9}if(o)box(q,'#ffd968',[0,.5,.02],[.8,.06,.46],{glow:.9,edge:0});return q.mesh()},a=mk(0),b=mk(1),x=c.x+(c.ch?c.ch[0]:-1.6),z=c.z+(c.ch?c.ch[1]:1.3);for(const m of[a,b]){m.position.set(x,height(x,z),z);m.rotation.y=c.ch?c.ch[2]:.3;m.castShadow=!phone;scene.add(m)}b.visible=false;block(x,z,.6);return{c,x,z,a,b,open:false}});
 const openChest=(c,v)=>{c.open=v;c.a.visible=!v;c.b.visible=v};
 
-folk.forEach(f=>f.p.rig?(f.o=rigOut(f.p.rig,OUT.npc)):f.p.ms.forEach(m=>{const o=new T.Mesh(outG(m.geometry),OUT.npc);f.o=o;o.renderOrder=2;m.renderOrder=3;m.add(o)}));
+folk.forEach(f=>f.p.rig?(f.o=rigOut(f.p.rig,f.p.meshyNpc?meshyNpcOutline:OUT.npc)):f.p.ms.forEach(m=>{const o=new T.Mesh(outG(m.geometry),OUT.npc);f.o=o;o.renderOrder=2;m.renderOrder=3;m.add(o)}));
 
 /* супутник: Жевжик, рись-лис із ліхтарем на хвості */
 const pet={m:model('pet'),x:2,z:24.6,a:0,ph:0,t:0,cd:0,leap:0,tg:null,v:0,hop:0};pet.m.g.scale.set(1.12,.96,1.12);

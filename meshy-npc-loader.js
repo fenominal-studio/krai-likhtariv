@@ -1,0 +1,14 @@
+// Private rig resource per biome. Packed skeleton/animation and painted coat share one response.
+export async function readMeshyNpc(RIGS,T,materials,createMat,uniforms,file,name,tag,required){
+ try{
+  const req=await fetch(file);if(!req.ok)throw Error(req.status);
+  const b=await new Response(req.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const k=new DataView(b).getUint32(0,true),z=4+k,H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,k)))[name],types={u1:Uint8Array,u2:Uint16Array,i2:Int16Array,f4:Float32Array};
+  const valid=d=>!!d&&d[3]===tag&&types[d[2]]&&d[1]>0&&d[0]>=0&&z+d[0]+d[1]*types[d[2]].BYTES_PER_ELEMENT<=b.byteLength;
+  if(!H||H.n.length!==H.t.length||!['p','c','i','u','j','w','coat'].every(s=>valid(H[s]))||!required.every(s=>H.a[s]?.[0]>0&&H.a[s][1].every(q=>valid(q[2])&&valid(q[3]))))throw Error('incomplete creature');
+  const read=d=>new types[d[2]](b.slice(z+d[0],z+d[0]+d[1]*types[d[2]].BYTES_PER_ELEMENT));
+  const bitmap=await createImageBitmap(new Blob([read(H.coat)],{type:'image/webp'})),tex=new T.Texture(bitmap);tex.flipY=false;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
+  const mm={};for(const s of ['foe','hitW','hitI','hitR'])mm[s]=createMat((s==='foe'?materials.actor:materials[s]).defines,{uniforms:{...uniforms,tS:{value:tex}}});
+  const old=RIGS.get;RIGS.get=d=>d[3]===tag?read(d):old(d);RIGS.H[name]=H;return mm;
+ }catch(e){console.warn('Meshy NPC not available: '+name,e);return null;}
+}
