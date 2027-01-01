@@ -38,7 +38,9 @@ const KN_={f:{warrior:{u:'lycar1.kn.gz',n:'lycar1.nor.webp',c:'sw',s:1.30},dark:
   else if(this.mv){const K=this.K;i.act=K.clip?{...K,t:this.mt}:{clip:null,t:this.mt,d:K.at(-1)[0],fi:.07,fo:.14,full:FULL_.has(this.mv),gl:this.sh18&&this.mv==='cry'?.9:0};i.air=K.air||this.mv==='flip'||this.mv==='die';
    if(!K.clip){const S=bmix(this.p2,B.idle,B.guard,this.cb),O=actPose(b,K,this.mt,S,this.p4);b.out.set(O);b.A.fill(0);bodySolve(b,O);ext=o=>{const mb=R_.mb;for(let j=0;j<mb.length;j++){const D=b.D[mb[j]];o.Q[j*4]=D.x;o.Q[j*4+1]=D.y;o.Q[j*4+2]=D.z;o.Q[j*4+3]=D.w}const h=b.X[mb[0]];o.h[0]=h.x;o.h[1]=h.y;o.h[2]=h.z}}}
   if(!ext)bmix(b.out,B.idle,B.guard,this.cb);
-  R_.step(i,dt,ext);R_.apply(this.r.bones);KN_.arms(this,t,dt,me);
+  R_.step(i,dt,ext);R_.apply(this.r.bones);
+  // звук кроку — у мить, коли стопа торкається землі
+  if(me&&sp>.3){const q=floor((R_.ph-R_.cf.td+2)%1*2);if(q!==this.ft_){this.ft_=q;this.ph+=PI}}KN_.arms(this,t,dt,me);
   const on=me&&k==='dark'&&P.dmn>0&&this.g.parent===scene?1:0;this.dm15=(this.dm15||0)+(on-(this.dm15||0))*(1-Math.exp(-dt*7));if(k==='dark'){const f=(.75+.25*sin(t*9))*this.dm15;this.mmk.u.uKG.value.set(f*(P.dmu?1.15:.95),f*.10,f*(P.dmu?.16:.34))}},
  // меч і щит: за спиною чи в руках
  arms(p,t,dt,me){const R_=p.R,D=R_.D,X=R_.P,id=p.r.id,q1=kq_[0],q2=kq_[1],q3=kq_[2],v1=kv_[0],v2=kv_[1],c=id.Chest,h=id.HandR,k=EZ.s(clamp(p.aw)),S_=KNB[p.k];

@@ -1,5 +1,5 @@
 # clips.py — рухи двох лицарів: що з бібліотеки, що підправлено, коли саме удар
-import numpy as np,mot
+import numpy as np,mot,runs
 from mot import MI,MB,rot,slerp,between,nz
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 mv=lambda M,v:np.einsum('fab,b->fa',M,np.asarray(v,float))
@@ -48,13 +48,13 @@ def mixo(a,b,w):
 def rep(o,f):return dict(t=np.arange(f)/30,D=np.repeat(o['D'][:1],f,0),H=np.repeat(o['H'][:1],f,0),A={q:np.repeat(o['A'][q][:1],f,0) for q in'RL'})
 def sw():
     b=Bake('sw',dict(R=9,L=9));g=b.get
-    b.done('idle',g('Idle_Loop'),1).done('walk',g('Walk_Loop'),1,low=False).done('run',g('Jog_Fwd_Loop',zs=.8,bob=.85,ab=14),1,low=False).done('sprint',g('Sprint_Loop',zs=.78,bob=.85,ab=14),1,low=False)
+    b.done('idle',g('Idle_Loop'),1).done('walk',g('Walk_Loop'),1,low=False);runs.put(b,'run','Jog_Fwd_Loop',ph=.440,T=.66,L=2.9,s=.345,drop=.115,lean=12);runs.put(b,'sprint','Sprint_Loop',ph=.420,T=.60,L=3.7,s=.30,zt=.37,drop=.125,bob=.030,lean=14,up=1.08)
     b.done('guard',g('Sword_Idle'),1)
     b.done('cut',g('Sword_Attack',.13,1.23)).done('back',g('Sword_Regular_B',0,.53)).done('backr',g('Sword_Regular_B_Rec')).done('rise',g('Sword_Regular_A')).done('leap',g('Sword_Regular_C')).done('heavy',g('Sword_Heavy_Combo')).done('dash',g('Sword_Dash')).done('roll',g('Roll'),low=False).done('die',g('Death01')).done('pick',g('Farm_Harvest',0,2.4)).done('use',g('Interact'))
     return b
 def ew():
     b=Bake('ew',dict(R=12,L=12));g=b.get
-    b.done('idle',g('Idle_Loop'),1).done('walk',g('Walk_Loop'),1,low=False).done('run',g('Jog_Fwd_Loop',zs=.78,bob=.8,ab=18),1,low=False).done('sprint',g('Sprint_Loop',zs=.78,bob=.85,ab=18),1,low=False)
+    b.done('idle',g('Idle_Loop'),1).done('walk',g('Walk_Loop'),1,low=False);runs.put(b,'run','Jog_Fwd_Loop',ph=.440,T=.70,L=3.0,s=.35,zt=.36,drop=.125,ab=18,lean=12,fx=.72);runs.put(b,'sprint','Sprint_Loop',ph=.420,T=.64,L=3.85,s=.305,zt=.39,drop=.135,bob=.030,ab=18,lean=14,up=1.06,fx=.72)
     b.done('guard',g('Idle_Shield_Loop'),1)
     b.done('heavy',g('Sword_Heavy_Combo')).done('leap',g('Sword_Regular_C')).done('bash',g('Shield_Dash')).done('parry',g('Shield_OneShot')).done('roll',g('Roll'),low=False).done('die',g('Death01')).done('pick',g('Farm_Harvest',0,2.4)).done('use',g('Interact'))
     return b

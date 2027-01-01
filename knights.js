@@ -40,11 +40,14 @@ export class Knight{
  /* ---- хода: фаза від пройденого шляху, тому стопа стоїть на місці ---- */
  loco(i,dt){const C=this.cf,v=i.v,sg=i.back?-1:1;this.w+=(ss(.10,.9,v)-this.w)*(1-Math.exp(-dt*14));this.r+=(ss(C.wr[0],C.wr[1],v)-this.r)*(1-Math.exp(-dt*10));this.s+=((this.K.cl.sprint?ss(C.sp[0],C.sp[1],v):0)-this.s)*(1-Math.exp(-dt*8));
   const Lw=C.walk*this.K.cl.walk.d,Lr=C.run*this.K.cl.run.d,Ls=this.K.cl.sprint?C.sprint*this.K.cl.sprint.d:Lr,L=mix(mix(Lw,Lr,this.r),Ls,this.s);if(v>.05)this.ph+=dt*Math.max(v/L,.45*this.w)*sg;this.ph-=Math.floor(this.ph);this.t+=dt;
-  const A=this.a,B=this.b;this.smp(A,'walk',this.ph,1);if(this.r>.002){this.smp(B,'run',this.ph,1);this.mixp(A,A,B,this.r)}if(this.s>.002){this.smp(B,'sprint',this.ph-.1,1);this.mixp(A,A,B,this.s)}
+  const A=this.a,B=this.b;this.smp(A,'walk',this.ph,1);if(this.r>.002){this.smp(B,'run',this.ph,1);this.mixp(A,A,B,this.r)}if(this.s>.002){this.smp(B,'sprint',this.ph,1);this.mixp(A,A,B,this.s)}
   const E=this.e,G=this.g;this.smp(G,'guard',this.t);this.smp(E,'idle',this.t);this.mixp(E,E,G,i.cb);
   // хода зі зброєю: руки тримають стійку
   if(i.cb>.01){this.part(A,G,[6,7,8],i.cb*C.gr);this.part(A,G,[10,11,12],i.cb*C.gl)}
   let y=i.dir*this.w;this.yaw+=Math.atan2(Math.sin(y-this.yaw),Math.cos(y-this.yaw))*(1-Math.exp(-dt*12));this.mixp(A,E,A,this.w);if(Math.abs(this.yaw)>.01){this.turn(A,LEG,0,1,0,this.yaw);this.turn(A,[0],0,1,0,this.yaw*.72);this.turn(A,[1],0,1,0,this.yaw*.3);rotv(t3,0,[0,Math.sin(this.yaw*.5),0,Math.cos(this.yaw*.5)],0,A.h[0],0,A.h[2]);A.h[0]=t3[0];A.h[2]=t3[2]}return A}
+ /* стопа пішла б під землю: згинається коліно, а тіло не підстрибує */
+ knee(A,X,s,dy){const S=s*3,K=S+3,F=S+6,T=S+9,sx=X[S],sy=X[S+1],sz=X[S+2],ax=X[K]-sx,ay=X[K+1]-sy,az=X[K+2]-sz,bx=X[F]-X[K],by=X[F+1]-X[K+1],bz=X[F+2]-X[K+2],l1=Math.hypot(ax,ay,az),l2=Math.hypot(bx,by,bz);let ux=X[F]-sx,uy=X[F+1]+dy-sy,uz=X[F+2]-sz;const L=Math.hypot(ux,uy,uz)||1,e=cl(L,Math.abs(l1-l2)+.02,(l1+l2)*.9995);ux/=L;uy/=L;uz/=L;const c=cl((l1*l1+e*e-l2*l2)/(2*l1*e),-1,1),sn=Math.sqrt(1-c*c);rotv(t3,0,A.Q,s*4,0,0,1);const g=ax+t3[0]*.02,h=ay+t3[1]*.02,i=az+t3[2]*.02,d=g*ux+h*uy+i*uz;let kx=g-ux*d,ky=h-uy*d,kz=i-uz*d;const n=Math.hypot(kx,ky,kz)||1;kx/=n;ky/=n;kz/=n;const px=ux*c+kx*sn,py=uy*c+ky*sn,pz=uz*c+kz*sn,qx=(ux*e-px*l1)/l2,qy=(uy*e-py*l1)/l2,qz=(uz*e-pz*l1)/l2;
+  qbt(t4,0,ax/l1,ay/l1,az/l1,px,py,pz);qmul(t4,4,t4,0,A.Q,s*4);A.Q.set(t4.subarray(4,8),s*4);qbt(t4,0,bx/l2,by/l2,bz/l2,qx,qy,qz);qmul(t4,4,t4,0,A.Q,s*4+4);A.Q.set(t4.subarray(4,8),s*4+4);X[K]=sx+px*l1;X[K+1]=sy+py*l1;X[K+2]=sz+pz*l1;const fx=X[K]+qx*l2,fy=X[K+1]+qy*l2,fz=X[K+2]+qz*l2;X[T]+=fx-X[F];X[T+1]+=fy-X[F+1];X[T+2]+=fz-X[F+2];X[F]=fx;X[F+1]=fy;X[F+2]=fz}
  /* ---- кадр ---- */
  step(i,dt,ext){const A=this.loco(i,dt),C=this.cf;let wa=0,wl=0;
   if(i.act){const a=i.act,o=this.b,full=a.full?1:1-ss(.12,.6,this.w);if(a.clip){let q=a.w,k=1;while(k<q.length-1&&q[k][0]<a.t)k++;const p=q[k-1],r=q[k],f=cl((a.t-p[0])/Math.max(1e-4,r[0]-p[0]));this.smp(o,a.clip,p[1]+(r[1]-p[1])*f);
@@ -55,7 +58,7 @@ export class Knight{
   this.last.Q.set(A.Q);this.last.h.set(A.h);
   // нахил у повороті й розгоні, поштовх від удару, погляд на ворога
   const up=UP;this.turn(A,up,1,0,0,i.pitch||0);this.turn(A,up,0,0,1,i.roll||0);if(i.look){const k=i.look;this.turn(A,[2,5,6,7,8,9,10,11,12],0,1,0,k*.16);this.turn(A,[3],0,1,0,k*.45);this.turn(A,[4],0,1,0,k*.85)}if(i.nod)this.turn(A,[3,4],1,0,0,i.nod);
-  A.h[1]+=i.dy||0;const X=this.fk(A);if(!i.air){const m=Math.min(X[15*3+1]-this.H.ank,X[19*3+1]-this.H.ank,X[16*3+1]-.032,X[20*3+1]-.032),l=m<0?-m:0;this.lift+=(l-this.lift)*(dt?1-Math.exp(-dt*30):1);A.h[1]+=this.lift;for(let k=1;k<NB*3;k+=3)X[k]+=this.lift}
+  A.h[1]+=i.dy||0;const X=this.fk(A);if(!i.air)for(const s of[13,17]){const m=Math.min(X[s*3+7]-this.H.ank,X[s*3+10]-.032);if(m<-.001)this.knee(A,X,s,-m)}
   this.wa=wa;this.cur=A;const D=this.D,P=this.P,W=this.W,mb=this.mb;for(let k=0;k<NB;k++){const j=mb[k];for(let q=0;q<4;q++)D[j*4+q]=A.Q[k*4+q];for(let q=0;q<3;q++)P[j*3+q]=X[k*3+q]}D[3]=1;P[0]=P[1]=P[2]=0;
   // дрібні кістки: наплічники йдуть за рукою наполовину, передпліччя скручується за кистю
   const id=this.id,put=(n,p)=>{const j=id[n],q=id[p];for(let k=0;k<4;k++)D[j*4+k]=D[q*4+k];rotv(t3,0,D,q*4,W[j*3]-W[q*3],W[j*3+1]-W[q*3+1],W[j*3+2]-W[q*3+2]);for(let k=0;k<3;k++)P[j*3+k]=P[q*3+k]+t3[k]};
@@ -84,13 +87,13 @@ export const KMB=MB;
 /* ---------- налаштування двох лицарів: w — [час дії, час кліпу], hit — мить удару ---------- */
 const act=(clip,w,hit,tr,o={})=>{const a=w.map(q=>[q[0],q]);a.clip=clip;a.w=w;a.d=w.at(-1)[0];a.hit=hit;a.tr=tr||[9,9];return Object.assign(a,o)};
 export const KCF={
- sw:{walk:1.12,run:4.75,sprint:6.8,wr:[1.5,3.4],sp:[7.0,9.0],gr:.45,gl:.25,pad:.50,cap:[.105,.085,.17,.17,.08],hw:.045,cst:.055,kst:.03,
+ sw:{td:.534,walk:1.12,run:4.394,sprint:6.167,wr:[1.5,3.4],sp:[7.0,9.0],gr:.45,gl:.25,pad:.50,cap:[.105,.085,.17,.17,.08],hw:.045,cst:.055,kst:.03,
   act:{cut:act('cut',[[0,.06],[.10,.19],[.205,.29],[.26,.345],[.42,.48],[.64,.66]],.205,[.13,.30]),back:act('back',[[0,.08],[.08,.17],[.19,.25],[.25,.31],[.40,.42],[.62,.50]],.19,[.11,.29]),
    chop:act('leap',[[0,.42],[.12,.53],[.22,.60],[.32,.67],[.38,.74],[.56,.90],[.82,1.15]],.32,[.23,.42]),slam:act('heavy',[[0,2.15],[.12,2.35],[.22,2.50],[.335,2.645],[.40,2.72],[.66,2.95],[.94,3.55]],.335,[.24,.42],{full:1}),
    toss:act('dash',[[0,.17],[.10,.26],[.19,.325],[.25,.385],[.44,.60],[.68,1.02]],.19,[.11,.30]),gore:act('heavy',[[0,1.08],[.05,1.135],[.13,1.21],[.24,1.27],[.44,1.36]],.05,[0,.16]),
    roll:act('roll',[[0,.10],[.06,.24],[.32,.88],[.48,1.10]],0,0,{full:1,fi:.04,fo:.12,air:1}),die:act('die',[[0,.05],[1.25,1.75],[1.55,2.36]],0,0,{full:1,hold:1,fi:.12}),
    pick:act('pick',[[0,.10],[.34,.80],[.60,1.20],[.96,2.15]],0,0,{full:1,fi:.12,fo:.2}),use:act('use',[[0,.30],[.30,.80],[.60,1.15],[.92,1.75]],0,0,{fi:.12,fo:.2})}},
- ew:{walk:1.20,run:5.05,sprint:7.3,wr:[1.5,3.4],sp:[7.4,9.4],gr:.45,gl:.92,pad:.48,cap:[.118,.10,.19,.20,.09],hw:.05,cst:.06,kst:.028,
+ ew:{td:.534,walk:1.20,run:4.286,sprint:6.016,wr:[1.5,3.4],sp:[7.4,9.4],gr:.45,gl:.92,pad:.48,cap:[.118,.10,.19,.20,.09],hw:.05,cst:.06,kst:.028,
   act:{cut:act('heavy',[[0,.12],[.18,.33],[.32,.475],[.40,.55],[.50,.62],[.74,.70]],.32,[.24,.44],{gl:.8,fo:.28}),back:act('heavy',[[0,.84],[.16,1.0],[.29,1.13],[.37,1.21],[.48,1.27],[.72,1.34]],.29,[.21,.42],{gl:.8,fo:.28}),
    over:act('heavy',[[0,2.12],[.20,2.36],[.36,2.52],[.47,2.645],[.53,2.70],[.80,2.95],[1.10,3.6]],.47,[.37,.55],{full:1,gl:.75}),slam:act('leap',[[0,.40],[.12,.53],[.21,.60],[.31,.67],[.38,.75],[.60,.95],[.90,1.3]],.31,[.22,.42],{full:1,gl:.75}),
    claw:act('bash',[[0,.34],[.10,.18],[.18,.05],[.22,0],[.34,.01],[.50,.06],[.82,.85]],.22,0,{fi:.06}),dashf:act('bash',[[0,0],[.08,.06],[.30,.40],[.52,.66]],0,0,{full:1,fi:.05}),
