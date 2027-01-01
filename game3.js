@@ -2489,6 +2489,55 @@ const HB={};// опис кожного класу: основні пози й д
   HB.spear.idle=po(I,{...free,fL:[.03,0,.11,0,14],fR:[-.03,0,-.08,4,-32],H:[1,8,0],C:[2,3,0],aL:[1,2,26,13],aR:[1,-5,24,14]});
   HB.dark.idle=po(I,{...free,fL:[.07,0,.06,0,20],fR:[-.07,0,-.05,0,-24],h:[0,-.02,0],C:[6,-3,0],N:[10,4,0],aL:[1,3,24,20],aR:[1,1,26,20]});
   HB.paladin.run=rn({C:[4,0,0]});HB.hunter.run=rn({C:[6,0,0]});HB.mage.run=rn({C:[5,0,0]});HB.spear.run=rn({C:[9,0,0]});HB.dark.run=rn({C:[7,0,0],N:[3,0,0]})}
+ /* ---- удари рівня воїна: замах, дуга в одній площині, пронос, осідання ---- */
+ {const un_=v=>{const l=hypot(...v);return v.map(x=>x/l)},
+  arc=(f,s,e=1)=>{f=un_(f);const k=f[0]*s[0]+f[1]*s[1]+f[2]*s[2];s=un_(s.map((x,i)=>x-k*f[i]));return(b,c,r,a,d,o)=>{const q=(w,x,y)=>f.map((v,i)=>w[i]+v*x+s[i]*y),z=[0,0,0];a*=D2R;d*=D2R;return po(b,{R:q(c,cos(a)*r,sin(a)*r),dR:q(z,cos(d),sin(d)),uR:q(z,sin(d)*e,-cos(d)*e),...o})}},
+  K=(a,h,tr)=>{a.hit=h;a.tr=tr;return a},Wa=HB.warrior.act,
+  // ті самі дуги, важчий темп: удар припадає на hit, пронос довший
+  slow=(A,hit,k)=>K(A.map(([t,p,e])=>[+(t<=A.hit?t*hit/A.hit:hit+(t-A.hit)*k).toFixed(4),p&&po(p,{}),e]),hit,A.tr.map(t=>t<=A.hit?t*hit/A.hit:hit+(t-A.hit)*k));
+  /* темний паладин: ті самі великі дуги, що у воїна, але з вагою */
+  {const D=HB.dark.act,G=HB.dark.guard,low=a=>{for(const q of a)if(q[1]){q[1][BC.hx+1]-=.025;q[1][BC.np]+=4*D2R}return a};
+   D.cut=low(slow(Wa.cut,.345,1.18));D.back=low(slow(Wa.back,.315,1.22));D.over=low(slow(Wa.chop,.50,1.05));D.slam=low(slow(Wa.slam,.34,1.0))}
+  /* паладин: молот однією рукою, щит весь час прикриває */
+  {const G=HB.paladin.guard,P_=HB.paladin.act,
+   A=arc([.10,-.40,.90],[-.60,.78,.10]),
+   a1=A(G,[-.22,1.46,-.06],.44,78,148,{h:[-.05,-.09,-.10],H:[0,-36,-3],C:[-9,-58,-6],N:[2,2,0],fL:[.04,.05,.18,14,8],fR:[-.07,0,-.27,8,-48],eR:[-1,.05,-.3],L:[.10,1.26,.46],uL:[.15,-.05,1]}),
+   a2=A(a1,[-.22,1.48,-.08],.44,88,170,{h:[-.055,-.10,-.12],C:[-14,-66,-7],fL:[.04,.08,.24,12,8]}),
+   a3=A(a1,[-.16,1.40,.06],.50,44,92,{h:[0,-.13,.05],H:[6,-12,0],C:[8,-26,-2],N:[8,0,0],fL:[.04,.03,.40,4,8],fR:[-.07,0,-.28,22,-42],eR:[-.9,-.4,0],L:[.24,1.14,.32]}),
+   a4=A(a3,[-.10,1.26,.18],.58,2,6,{h:[.02,-.20,.15],H:[14,10,4],C:[28,18,5],fL:[.04,0,.47,0,6],fR:[-.06,0,-.28,38,-32],L:[.38,1.04,.12],eL:[.9,-.2,-.5],uL:[.6,-.1,.8]}),
+   a5=A(a4,[-.02,1.18,.20],.52,-34,-60,{h:[.03,-.22,.15],H:[16,22,4],C:[34,40,8]}),a6=A(a5,[0,1.16,.18],.48,-54,-96,{h:[.035,-.21,.14],H:[15,28,4],C:[33,54,9]}),
+   B=arc([-.06,-.10,.99],[.80,-.30,.30],-1),
+   b1=B(G,[.0,1.20,.12],.38,60,120,{h:[.04,-.16,.02],H:[10,28,3],C:[18,54,6],N:[5,6,0],L:[.44,1.04,.0],uL:[.85,0,.5],eR:[-.4,-.85,.3],fL:[.03,0,.30,0,8],fR:[-.06,0,-.22,16,-38]}),
+   b2=B(b1,[.0,1.20,.10],.38,70,142,{C:[19,62,7],h:[.045,-.17,.0]}),
+   b3=B(b1,[-.05,1.27,.14],.50,30,58,{h:[.02,-.16,.09],H:[8,12,1],C:[16,24,2],eR:[-.6,-.75,.1]}),
+   b4=B(b1,[-.11,1.33,.14],.58,-4,0,{h:[0,-.16,.13],H:[8,-4,-3],C:[12,-12,-5],L:[.34,1.08,.20],uL:[.6,0,.8],fL:[.03,0,.43,0,4],fR:[-.05,0,-.27,36,-32],eR:[-.8,-.6,0]}),
+   b5=B(b4,[-.17,1.37,.08],.54,-42,-64,{H:[5,-18,-4],C:[5,-40,-8],eR:[-.9,-.4,-.2],L:[.18,1.16,.38],uL:[.3,0,.95]}),b6=B(b5,[-.19,1.40,.02],.50,-64,-100,{H:[2,-26,-5],C:[-2,-58,-9]}),
+   O=arc([.04,-.28,.96],[-.06,.96,.28]),
+   c2=O(G,[-.18,1.52,-.08],.44,96,182,{h:[0,.04,-.05],H:[-8,-14,0],C:[-20,-26,-3],N:[-8,0,0],fL:[.05,.12,.24,24,8],fR:[-.07,.06,-.16,40,-22],eR:[-1,.2,.1],L:[.20,1.34,.40],uL:[.3,.1,.95]}),
+   c3=O(c2,[-.14,1.46,.04],.50,58,104,{h:[0,-.02,.05],H:[4,-8,0],C:[10,-14,0],N:[8,0,0],fL:[.05,.08,.42,8,8]}),
+   c4=O(c3,[-.10,1.22,.20],.58,14,22,{h:[0,-.20,.13],H:[16,2,0],C:[38,4,0],N:[16,0,0],fL:[.05,.01,.48,0,8],fR:[-.07,0,-.29,36,-34],L:[.40,1.04,.06],uL:[.7,0,.7]}),
+   c5=O(c4,[-.08,1.0,.26],.54,-20,-30,{h:[0,-.34,.13],H:[22,4,0],C:[50,8,0],N:[22,0,0],fR:[-.09,0,-.32,34,-36]});
+   P_.cut=K([[.05,a1,'s'],[.085,a2,'d'],[.115,a3,'q'],[.14,a4,'l'],[.17,a5,'l'],[.24,a6,'o'],[.35,po(a6,{C:[31,58,9],h:[.035,-.19,.12]}),'l'],[.60,0,'s']],.14,[.085,.29]);
+   P_.back=K([[.045,b1,'s'],[.08,b2,'d'],[.11,b3,'q'],[.14,b4,'l'],[.17,b5,'l'],[.24,b6,'o'],[.35,po(b6,{C:[-3,-62,-9]}),'l'],[.60,0,'s']],.14,[.08,.28]);
+   P_.cut2=K([[.085,c2,'s'],[.115,c3,'q'],[.14,c4,'l'],[.165,c5,'l'],[.25,po(c5,{h:[0,-.31,.12],C:[47,8,0]}),'o'],[.40,po(c5,{h:[0,-.29,.12],C:[45,8,0]}),'l'],[.66,0,'s']],.14,[.09,.27])}
+  /* списник: довгий випад, широкий змах колом і удар згори */
+  {const G=HB.spear.guard,S_=HB.spear.act,
+   j0=po(G,{H:[2,-54,-2],C:[0,-78,-4],h:[-.04,-.17,-.14],R:[-.33,1.22,-.36],dR:[.15,.01,.99],eR:[-.9,.35,-.4],fL:[.03,.05,.20,16,4],fR:[-.07,0,-.30,10,-54]}),
+   j1=po(G,{H:[12,2,2],C:[26,12,4],N:[4,0,0],h:[.02,-.28,.30],R:[-.03,1.20,.58],dR:[.05,-.03,1],eR:[-.8,-.5,0],fL:[.03,0,.64,0,4],fR:[-.06,0,-.42,50,-34]}),
+   j2=po(j1,{h:[.02,-.29,.33],C:[28,18,4],R:[-.01,1.19,.64]}),
+   S=arc([.0,-.08,1],[-.98,.14,.06]),
+   s1=S(G,[-.12,1.26,-.02],.34,72,138,{h:[-.03,-.15,-.06],H:[3,-44,-3],C:[2,-76,-5],fL:[.05,.05,.24,14,8],fR:[-.07,0,-.27,8,-50],eR:[-1,.1,-.2]}),s2=S(s1,[-.12,1.27,-.04],.34,80,158,{C:[0,-84,-6]}),
+   s3=S(s1,[-.04,1.22,.10],.38,34,62,{h:[.0,-.20,.06],H:[8,-12,0],C:[10,-22,-1],fL:[.05,.02,.42,4,8],fR:[-.07,0,-.28,26,-38]}),
+   s4=S(s3,[.02,1.18,.18],.42,-4,-8,{h:[.03,-.23,.14],H:[12,14,3],C:[18,24,4],fL:[.05,0,.48,0,10],fR:[-.07,0,-.28,38,-30],eR:[-.7,-.7,0],eL:[.9,-.4,-.1]}),
+   s5=S(s4,[.06,1.14,.16],.40,-46,-92,{H:[12,32,4],C:[20,60,7],h:[.045,-.22,.14],eL:[.9,-.2,-.4]}),s6=S(s5,[.07,1.14,.12],.38,-62,-122,{C:[18,74,8]}),
+   O=arc([.02,-.20,.98],[-.10,.95,.30]),
+   o1=O(G,[-.10,1.46,-.06],.34,92,170,{h:[0,.05,-.05],H:[-8,-16,0],C:[-20,-26,0],N:[-6,0,0],fL:[.05,.14,.24,26,8],fR:[-.07,.07,-.15,40,-22],eR:[-.9,.2,.4],eL:[.8,.1,.5]}),
+   o2=O(o1,[-.06,1.38,.06],.40,52,84,{h:[0,-.03,.06],H:[4,-8,0],C:[10,-12,0],N:[8,0,0],fL:[.05,.08,.46,8,8]}),
+   o3=O(o2,[-.02,1.14,.22],.44,8,8,{h:[0,-.26,.15],H:[18,0,0],C:[40,2,0],N:[16,0,0],fL:[.06,0,.52,0,10],fR:[-.09,0,-.32,36,-34],eR:[-.9,-.4,0],eL:[.9,-.4,0]}),o4=O(o3,[-.01,1.0,.26],.42,-10,-16,{h:[0,-.34,.15],C:[48,2,0]});
+   S_.cut=K([[.048,j0,'s'],[.09,j1,'q'],[.12,j2,'o'],[.17,po(j2,{h:[.02,-.27,.30],R:[-.02,1.20,.58]}),'l'],[.36,0,'s']],.09,[.05,.15]);
+   S_.back=K([[.04,s1,'s'],[.06,s2,'d'],[.095,s3,'q'],[.125,s4,'l'],[.155,s5,'l'],[.20,s6,'o'],[.27,po(s6,{C:[16,78,8]}),'l'],[.46,0,'s']],.125,[.06,.24]);
+   S_.cut2=K([[.065,o1,'s'],[.10,o2,'q'],[.125,o3,'l'],[.15,o4,'l'],[.24,po(o4,{h:[0,-.31,.14]}),'o'],[.46,0,'s']],.125,[.07,.20])}
+ }
  /* спільне: перекид, сальто, підібрати, торкнутися, смерть */
  for(const k in HB){const H=HB[k],G=H.guard,g=o=>po(G,{tw:0,aL:[0],aR:[0],fh:1,...(k==='warrior'||k==='dark'?{dR:[.75,.35,.55],uR:[0,-.8,.6]}:k==='spear'?{dR:[-.95,.1,.25],uR:[0,1,0]}:k==='hunter'?{dL:[.1,.35,.93],uL:[.5,-.8,.3]}:{}),eL:[.8,-.4,-.5],eR:[-.8,-.4,-.5],...o}),tk={L:[.20,1.04,.34],R:[-.20,1.04,.34],fL:[-.03,.30,.24,10,0],fR:[.03,.30,.20,10,0]};
   H.act.roll=[[.05,g({...tk,fh:.4,h:[0,-.36,.10],H:[52,0,0],C:[84,0,0],N:[86,0,0]}),'d'],[.14,g({...tk,h:[0,-.50,.06],H:[165,0,0],C:[205,0,0],N:[215,0,0]}),'l'],[.23,g({...tk,h:[0,-.46,.02],H:[280,0,0],C:[318,0,0],N:[326,0,0]}),'l'],[.31,g({...tk,fh:.25,h:[0,-.30,.02],H:[368,-10,0],C:[392,-14,0],N:[370,0,0],fL:[.02,0,.20,0,8],fR:[-.04,0,-.18,30,-24]}),'d']];
@@ -2511,7 +2560,7 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
  const pose_=function(t,v){let dt=t-this.lt;this.lt=t;const snap=dt<0||dt>.25;if(snap)dt=0;const b=this.b,B=this.B,k=this.k,me=cls===k,spin=me&&!!B.spin&&P.spin>0,b15=0,ram=me&&!!P.charge,dead=me&&!!P.dead;
   // запуск дій за ознаками бою
   if(me){if(dead){if(this.mv!=='die')this.act('die')}else{if(this.mv==='die'){this.mv=null;this.ex=9}
-   if(!(this.mv&&this.mt===0)&&!snap){if(this.sw>this.psw+.05&&!spin)this.act(this.sd>0?'cut':'back');else if(k==='hunter'&&this.aim>this.pai+.05)this.act(this.aim>.35?'pierce':'shot');else if(k==='mage'&&this.cs>this.pcs+.05&&this.it<=.9)this.act((this.zn=!this.zn)?'zap':'zap2');else if(this.it>this.pit+.3&&this.cb<.4)this.act(actIO?.node||this.low?'pick':'use')}}}
+   if(!(this.mv&&this.mt===0)&&!snap){if(this.sw>this.psw+.05&&!spin)this.act(this.sd>0?(B.act.cut2&&(this.n3=(this.n3||0)+1)%2===0?'cut2':'cut'):'back');else if(k==='hunter'&&this.aim>this.pai+.05)this.act(this.aim>.35?'pierce':'shot');else if(k==='mage'&&this.cs>this.pcs+.05&&this.it<=.9)this.act((this.zn=!this.zn)?'zap':'zap2');else if(this.it>this.pit+.3&&this.cb<.4)this.act(actIO?.node||this.low?'pick':'use')}}}
   this.psw=this.sw;this.pai=this.aim;this.pcs=this.cs;if(this.it>0)this.it-=dt;this.pit=this.it;
   const want=me&&!dead&&(P.cb>0||spin||ram||this.mv&&!SOFT_.has(this.mv)&&this.mv!=='roll'&&this.mv!=='flip');this.cb+=((want?1:0)-this.cb)*(1-Math.exp(-dt*(want?12:5)));
   if(B.act.draw){if(want&&!this.arm){this.arm=0;if(!this.mv)this.act('draw');if(this.mt>.10||this.mv!=='draw')this.arm=1}else if(!want&&this.arm&&!this.mv)this.act('sheath');if(this.mv==='sheath'&&this.mt>.38)this.arm=0;this.aw+=(this.arm-this.aw)*(1-Math.exp(-dt*26));if(snap)this.aw=this.arm}
@@ -2570,6 +2619,15 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
    for(const o of L){const m=o.w.m,D=b.D[id[o.bone]],g=m.geometry;if(o.mid!==0&&g!==o.g){o.g=g;if(!g.boundingBox)g.computeBoundingBox();o.c=(g.boundingBox.min.y+g.boundingBox.max.y)/2*m.scale.y*(o.mid??1)}
     v1.copy(o.p);if(o.c)v1.addScaledVector(o.Y,-o.c);v1.applyQuaternion(D).add(b.X[id[o.bone]]);q1.copy(D).multiply(o.q);const h=o.lag?EZ.s(clamp(a*1.5-.5)):k;if(h>0){q1.slerp(o.w.Q,h);v1.lerp(o.w.P,h)}m.quaternion.copy(q1);m.position.copy(v1)}
    post?.call(this,t,dt,snap,cb,w)}};
+ /* тятива: своя пара тонких ниток від кінців лука до руки; йде за рукою, коли мисливець тягне, і тремтить після пострілу */
+ const bow21=p=>{const b=p.b,post=p.post,v=V(),q=new T.Quaternion(),CL=new Map(),UP=V(0,1,0),A=V(),N=V(),D=V(),REL={shot:.095,pierce:.16,rain:.16};let tw=9,was=0;
+  const mk=()=>{const c=new Col();c.free=1;c.add(CYL(.008,.008,1,5),'#d8c49a',{edge:0});const m=c.mesh();m.frustumCulled=false;m.castShadow=false;p.g.add(m);return m},S1=mk(),S2=mk();
+  const own=g=>{if(CL.has(g))return CL.get(g);const P0=g.attributes.position;let xs=9;for(let i=0;i<P0.count;i++)if(abs(P0.getY(i))<.22)xs=min(xs,P0.getX(i));let h=g;if(xs<-.15&&!g.index){h=g.clone();const P=h.attributes.position,on=i=>abs(P.getX(i)-xs-.008)<.03&&abs(P.getY(i))<.585;for(let i=0;i<P.count;i+=3)if(on(i)&&on(i+1)&&on(i+2))for(const k of[1,2])P.setXYZ(i+k,P.getX(i),P.getY(i),P.getZ(i));h.bw=xs+.008}CL.set(g,h);CL.set(h,h);return h};
+  const seg=(m,s,y,x,W)=>{A.set(x*W.scale.x,y*W.scale.y,0).applyQuaternion(W.quaternion).add(W.position);D.subVectors(N,A);const l=D.length()||1;m.position.copy(A).addScaledVector(D,.5);m.quaternion.setFromUnitVectors(UP,D.divideScalar(l));m.scale.set(1,l,1)};
+  p.post=function(t,dt,snap,cb,w){post.call(this,t,dt,snap,cb,w);const m=b.wL.m;if(!m.geometry.attributes.position){S1.visible=S2.visible=false;return}const g=own(m.geometry);if(m.geometry!==g)m.geometry=g;const x=g.bw;S1.visible=S2.visible=x!==undefined&&m.visible;if(!S1.visible)return;
+   const r=REL[this.mv],pull=r&&this.mt<r&&this.aw>.8;let hx=0,hy=0,hz=0;
+   if(pull){v.copy(b.wR.P).sub(m.position).applyQuaternion(q.copy(m.quaternion).invert()).divide(m.scale);hx=clamp(v.x-x,-.70,0);hy=clamp(v.y,-.22,.22);hz=clamp(v.z,-.2,.2);was=1}else{if(was){was=0;tw=0}tw+=dt;if(tw<.5)hx=.09*Math.exp(-tw*15)*sin(tw*90)}
+   N.set((x+hx)*m.scale.x,hy*m.scale.y,hz*m.scale.z).applyQuaternion(m.quaternion).add(m.position);seg(S1,1,.57,x,m);seg(S2,-1,-.57,x,m)}};
  /* воїн: старий мандрівник, виліплений за аркушами автора гри, з власним великим дворучним мечем */
  if(WAOK){const p=hero_('warrior','Wanderer',1.36,{lo:.90,br:1},{bob:.85,lean:13,tw:.85,wide:.10,wideR:.085,cad:.97,wr:1.5}),r=p.r,b=p.b,id=r.id,h=r.G.h;
   wSuit(p,'warrior');
@@ -2593,7 +2651,7 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
   {const p=hero_('hunter','Wanderer',1.36,W0,{bob:1.1,lean:15,wr:1.2}),r=p.r,b=p.b,q=gearMesh('quiver2',{br:1.25}),bw=wp('bow'),ar=gearMesh('arrow',{br:1.3}),kn=wp('arrow');p.fi=1;q.position.set(.05,.02,-.05);r.bones[r.id.Back].add(q);p.ms.push(q);
    p.b.wL=hang(p,bw,'GripL',wAxes([0,1,0],[1,0,0]),[0,1,0]);p.b.wR=hang(p,ar,'GripR',wAxes([0,1,0],[1,0,0]),[0,1,0]);p.b.wR.free=1;p.ar=ar;r.bones[r.id.Hips].add(kn);p.ms.push(kn);kn.position.set(.215,.02,-.02);kn.rotation.set(.35,PI/2,PI-.25,'YXZ');
    const KNS={14:5,15:7,16:6};hold(p,'hunter',i=>{put(p,'hunter',p.b.wL,i);put(p,'hunter',kn,KNS[p.L[4]||p.L[2]]??5)});p.on21=()=>ARM.hunter?.g&&put(p,'hunter',kn,KNS[p.L[4]||p.L[2]]??5);
-   p.pre=function(t,O,cb){const m=this.mt,n=this.mv,rel={shot:.095,pierce:.16,rain:.16}[n];this.ar.visible=n==='trap'||n==='roll'||n==='flip'||n==='die'||n==='cmd'?false:rel?m<rel||m>rel+.24:cb>.5&&this.aw>.9};wSuit(p,'hunter');stow21(p,[{w:p.b.wL,bone:'Chest',at:[.02,.02,-.25],y:[.42,.90,-.06],x:[.90,-.42,0]}]);p.pose=pose_}
+   p.pre=function(t,O,cb){const m=this.mt,n=this.mv,rel={shot:.095,pierce:.16,rain:.16}[n];this.ar.visible=n==='trap'||n==='roll'||n==='flip'||n==='die'||n==='cmd'?false:rel?m<rel||m>rel+.24:cb>.5&&this.aw>.9};wSuit(p,'hunter');stow21(p,[{w:p.b.wL,bone:'Chest',at:[.02,.02,-.25],y:[.42,.90,-.06],x:[.90,-.42,0]}]);bow21(p);p.pose=pose_}
   /* маг: посох у руці, а книга, куля чи кристал пливуть поруч */
   {const p=hero_('mage','Wanderer',1.36,W0,{bob:.9,lean:12,wr:1.2}),b=p.b,id=p.r.id,st=wp('staff'),fo=wp('arrow'),q1=new T.Quaternion(),e1=new T.Euler(),v1=V();p.fi=1;p.b.wR=hang(p,st,'GripR',wAxes([0,1,0],[0,0,1]),[0,1,0]);fo.v21=1;p.g.add(fo);p.ms.push(fo);
    const FOS={8:6,9:8,10:7};hold(p,'mage',i=>{put(p,'mage',p.b.wR,i);put(p,'mage',fo,FOS[p.L[4]||p.L[2]]??6)});p.on21=()=>ARM.mage?.g&&put(p,'mage',fo,FOS[p.L[4]||p.L[2]]??6);
@@ -5771,7 +5829,7 @@ if(!phone&&self.__gqa){const px=new Uint8Array(4),G_=rd.getContext(),L=[];for(le
  let ok=0;if(L[L.length>>1]>12.5){gDown();try{ok=!!localStorage.getItem('kl-gfx-a');localStorage.setItem('kl-boot',0)}catch{}}
  if(ok){$('lp').textContent='Підбираємо графіку під відеокарту…';location.reload();await new Promise(()=>{})}}
 // портрети для вибору героя знімаються просто у світі гри
-const FCI=WAOK?await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='faces21.webp?1'}):null;const FACE={},pcam=new T.PerspectiveCamera(20,1.22,.5,60);{const w=cv.width,h=cv.height,ph=min(h,420),pw=Math.round(ph*1.22);const vx=scene.children.filter(o=>o.isPoints);U.uPn.value.set(9,9,0);U.uRes.value.set(pw,ph);
+const FCI=WAOK?await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='faces21.webp?2'}):null;const FACE={},pcam=new T.PerspectiveCamera(20,1.22,.5,60);{const w=cv.width,h=cv.height,ph=min(h,420),pw=Math.round(ph*1.22);const vx=scene.children.filter(o=>o.isPoints);U.uPn.value.set(9,9,0);U.uRes.value.set(pw,ph);
  for(const k of ORDER){if(FCI&&HERO[k].wear&&!saved.per[k]){const c=document.createElement('canvas'),q=FCI.width/6;c.width=pw;c.height=ph;c.getContext('2d').drawImage(FCI,ORDER.indexOf(k)*q,0,q,FCI.height,0,0,pw,ph);FACE[k]=c;continue}for(const q in HERO)HERO[q].g.visible=q===k;const H=HERO[k];wearAll(k,saved.per[k]?.S?.eq);if(HERO[k].wear){HERO[k].wv=saved.per[k]?.S?.wv||{};HERO[k].dress();await HERO[k].need21()}look_(H,'hero');H.g.position.set(FACEP[0],ground(...FACEP),FACEP[1]);H.g.rotation.set(0,k==='hunter'?-.35:.35,0);H.ph=.6;pose(H,1,0);WO[k]?.b?.K.snap();wearStep(k,.016,1);if(k==='hunter'){pet.m.g.visible=true;pet.m.g.position.set(FACEP[0]+.85,ground(FACEP[0]+.8,FACEP[1]+.1),FACEP[1]);pet.m.g.rotation.set(0,-.3,0)}else pet.m.g.visible=false;const y=ground(...FACEP);pcam.position.set(FACEP[0]+.12,y+2.35,FACEP[1]+5.7);pcam.lookAt(FACEP[0]+.12,y+1.78,FACEP[1]);pcam.updateMatrixWorld();rd.setRenderTarget(null);rd.setViewport(0,0,pw/rd.getPixelRatio(),ph/rd.getPixelRatio());rd.setScissorTest(false);rd.render(scene,pcam);const c=document.createElement('canvas');c.width=pw;c.height=ph;c.getContext('2d').drawImage(cv,0,h-ph,pw,ph,0,0,pw,ph);FACE[k]=c}
  rd.setViewport(0,0,VW,VH);size()}
 loadState(saved.last&&CLS[saved.last]?saved.last:'hunter');step(.016);draw();
