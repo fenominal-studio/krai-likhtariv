@@ -10,3 +10,77 @@
 #hn.on{pointer-events:none}#hn.on::before{pointer-events:auto;cursor:pointer;content:'×';float:right;font:700 17px/1 sans-serif;margin:0 -4px 0 9px}
 
 .tq .jg-cue{display:block;color:#ffe3a6;font:600 13px/1.12 'Alegreya Sans',sans-serif;margin:3px 0 1px}.fight .tq .jg-cue,.combat14 .tq .jg-cue{display:none}
+
+/* Mobile-first navigation: readable destinations, one active objective, no new gameplay modal. */
+#menu #bm{width:auto;min-width:78px;border-radius:22px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:5px}
+#menu #bm .jg-menu-label{font:700 14px/1 'Alegreya Sans',sans-serif}
+#menu.open #mx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(318px,46vw);max-width:none;padding:8px;box-sizing:border-box;border:1px solid #bfa96d8c;background:#17332ff5;border-radius:15px;gap:5px;box-shadow:0 5px 20px #081a2290}
+#menu #mx button{width:auto!important;min-width:0;height:53px!important;min-height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;color:#fff4d9;background:#315349;border:1px solid #d4bf8b36}
+#menu #mx button .ic{width:24px;height:24px;flex:none}
+#menu #mx .jg-menu-label{font:700 12px/1.05 'Alegreya Sans',sans-serif;white-space:nowrap}
+#menu.open #mw{margin-top:5px}#menu #mw button{background:#24483fec;min-width:108px;padding:0 13px;font-size:15px}
+#ql_:has(.tq.on) .tq:not(.on){display:none}
+#ql_ .tq.on{padding:7px 8px 7px 30px;background:#14302eea;border-color:#eac46f;border-radius:9px;border-left-width:3px;text-shadow:none;box-shadow:0 2px 8px #0b1f2433}
+#ql_ .tq.on .em{left:6px;top:6px}
+#ql_ .tq.on b{font:700 13px/1.12 'Alegreya Sans',sans-serif;color:#e8c67c;letter-spacing:.12px;padding-right:29px}
+#ql_ .tq.on span{font:700 15px/1.15 'Alegreya Sans',sans-serif;color:#fff9e8;margin-top:3px}
+#ql_ .tq.on .jg-cue{font:500 13px/1.17 'Alegreya Sans',sans-serif;color:#f6e6b5;margin-top:5px}
+#ql_ .jg-action{display:block;font:700 12px/1.15 'Alegreya Sans',sans-serif;color:#ace0c3;border-top:1px solid #ffffff22;margin-top:5px;padding-top:4px}
+#ql_ .tq.on i:not(.ic){color:#f1ce89}
+#ql_ .jg-lesson{display:flex;align-items:center;gap:7px;min-height:40px;padding:6px 9px;border-radius:9px;background:#f4dfaa;color:#243c34;font:700 13px/1.12 'Alegreya Sans',sans-serif;box-shadow:0 2px 7px #09191055;text-align:left;text-shadow:none;border:1px solid #a48a4b}
+#ql_ .jg-lesson::after{content:'›';font-size:24px;margin-left:auto}
+.fight #ql_ .jg-lesson,.combat14 #ql_ .jg-lesson,.fight #ql_ .jg-action,.combat14 #ql_ .jg-action{display:none}
+#fc.jg-focus,#act.jg-focus,#by.jg-focus{box-shadow:0 0 0 3px #f9d981,0 0 12px 3px #e0b04b88}
+#qlog .qi.on{border:1px solid #e9c66f;background:#2c5047}
+#qlog .jg-guide{margin-top:10px}
+#qlog .jg-guide summary{min-height:44px}
+#qlog .jg-body button{margin-top:4px}
+#qlog .qi .qg,#qlog .qi .qm{min-height:44px}
+@media(pointer:coarse){
+ #menu #bm{min-height:44px;min-width:76px}
+ #menu #mx .jg-menu-label{font-size:12px}
+ #menu #mx button{height:49px!important}
+ #ql_ .jg-lesson{min-height:44px}
+}
+@media(pointer:coarse) and (max-height:420px){
+ #ql_ .tq.on{padding-top:5px;padding-bottom:5px}
+ #ql_ .tq.on span{font-size:14px}
+ #ql_ .jg-action{margin-top:4px}
+}
+@media(prefers-reduced-motion:reduce){#fc.jg-focus,#act.jg-focus,#by.jg-focus{animation:none}}
+/* Button names only during the prologue, not a permanent combat overlay. */
+@media(pointer:coarse){
+ #app.jg-intro #skills .sk:first-child::before,#app.jg-intro #skills .sk:last-child::before{position:absolute;top:100%;left:50%;transform:translateX(-50%);z-index:2;content:'Атака';background:#16302fe6;color:#fff8e7;border-radius:5px;padding:2px 5px;font:700 11px/1 'Alegreya Sans',sans-serif;white-space:nowrap;pointer-events:none}
+ #app.jg-intro #skills .sk:last-child::before{content:'Ривок'}
+}
+#app.turn #menu.open #mx{width:min(318px,46vh)}
+@media(pointer:coarse) and (max-width:650px) and (orientation:landscape){#menu #mx .jg-menu-label{font-size:11px}}
+@media(pointer:coarse) and (max-height:650px) and (orientation:portrait){#app.turn #menu #mx .jg-menu-label{font-size:11px}}
+/* Do not stack the first-item lesson on top of the native new-item card. */
+#app:has(#lc.on) #jg-lesson{display:none}
+#app:has(#lc.on) #fc.jg-focus{box-shadow:none}
+@media(pointer:coarse){#feed div:nth-last-child(n+3){display:none}}
+/* Progressive reveal: locked skills become visible normally as they unlock.
+   Before the first fight, the hunter still sees companion health, but not extra actions. */
+#app.jg-intro #skills .sk.lk{visibility:hidden!important;pointer-events:none}
+#app.jg-precombat #hunter-bond button{display:none}
+/* Auto settings remain readable on short landscape screens. Keep both
+   actions visible; only the options list scrolls. */
+@media(pointer:coarse){
+ #aut.on{grid-template-rows:auto minmax(0,1fr) auto;place-content:stretch center;justify-items:stretch;gap:6px;overflow:hidden;padding:7px 12px max(7px,var(--b))}
+ #aut h2{font-size:28px;text-align:center}
+ #aut ul{width:min(760px,100%);min-width:0;min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin:0;padding:2px 5px}
+ #aut li{min-width:0;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ #aut li:nth-child(-n+2){grid-template-columns:minmax(0,1fr) auto}
+ #aut li:nth-child(-n+2) .sg{flex-wrap:wrap;justify-content:flex-end}
+ #aut .sg button{min-width:44px;min-height:44px;padding:4px 10px;font-size:14px}
+ #aut>div:last-child{justify-content:center;align-self:end}
+ #aut .big{height:44px;min-height:44px}
+}
+@media(pointer:coarse){
+ #aut.on{gap:4px;padding:5px 10px max(6px,var(--b))}
+ #aut h2{font-size:26px}
+ #aut ul{gap:2px 12px;padding:1px 4px;scrollbar-width:thin;scrollbar-color:#b49763 #183930}
+}
+#litT button[hidden]{display:none!important}
+#litT .jg-more-rewards{background:#315349;color:#fff8e8;border:1px solid #e8d6ae44;min-height:44px;font-weight:700;padding:0 12px}
