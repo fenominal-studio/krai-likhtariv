@@ -2,7 +2,7 @@ import sys,cv2,numpy as np,time,warnings
 warnings.filterwarnings('ignore')
 sys.path.insert(0,'.');sys.path.insert(0,'/home/claude/post/c22/beasts')
 import pymeshlab as ml
-import wk,bake
+import wk,bake,lm
 class FS:
     # спрощення з повагою до пласких граней: кришталь і крига лишаються кришталем
     @staticmethod
@@ -18,5 +18,5 @@ def run(jobs,out,W=330,views=((-.45,.75),(2.2,.6)),n=560,tex=320,cols=6):
 if __name__=='__main__':
     J=[]
     for j in sys.argv[2].split(';'):
-        a=j.split('=');J.append((eval(a[0],vars(wk)),eval(a[1],vars(wk)),int(a[2]),int(a[3]) if len(a)>3 else 150))
+        a=j.split('=');J.append((eval(a[0],vars(lm)),eval(a[1],vars(lm)),int(a[2]),int(a[3]) if len(a)>3 else 150))
     run(J,sys.argv[1],**(dict(W=300,views=((-.45,.75),)) if len(sys.argv)>3 else {}))

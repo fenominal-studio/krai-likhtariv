@@ -45,6 +45,9 @@ TG=dict(G=['#1f5a38','#3f8a3c','#78b848','#c0e068','#fbffb8'],A=['#7a3a26','#b87
 HO=lambda c:hosp(c)
 KT[0].update(tuG=('tuf1',tufp(TG['G'])),tuA=('tuf2',tufp(TG['A'])),tuD=('tuf1',tufp(TG['D'])),tuW=('tuf2',tufp(TG['W'])),tuN=('tuf2',tufp(TG['N'])),flW=('flo1',flop(['#a8b4dc','#dce4f8','#ffffff','#ffffff','#ffffff'])),flR=('flo2',flop(['#8a1c2c','#d83a34','#ff7048','#ffb07a','#ffe8c8'])),flB=('flo1',flop(['#2a3ab0','#4a6ae8','#7c9cff','#b8ccff','#ffffff'],TG['D'])),flN=('flo2',flop(['#6a8ce8','#a8c8ff','#dcf0ff','#ffffff','#ffffff'],TG['N'],'#c8fff0')),hoD=('hos',hosp(['#0e3a48','#1a6a5c','#3a9c6a','#84d494','#dcffd0'])),hoN=('hos',hosp(['#1a2a5a','#2f5a7a','#4f8c94','#94d0bc','#e8fff0'])))
 KT[1].update(tuG=('tuf1',tufp(TG['G'])),tuD=('tuf1',tufp(TG['J'])),tuW=('tuf2',tufp(TG['W'])),flW=('flo1',flop(['#a8b4dc','#dce4f8','#ffffff','#ffffff','#ffffff'])),flR=('flo2',flop(['#8a1c2c','#d83a34','#ff7048','#ffb07a','#ffe8c8'])),hoJ=('hos',hosp(['#0e4a34','#1a7a44','#3fac50','#8cdc70','#ecffc0'])))
+BURN={'stone':dict(c=['#100b12','#221a22','#3a2e34','#5e4c4e','#a08880'],r=.24,e=.6,h=.10,pat=many(crack(2.2,.045,seed=4),crack(1.35,.075,'#ff6a1e',.95,.85,.16,seed=9)))}
+ASHG=dict(c=['#1c1418','#3c2e30','#6c5a56','#a8948a','#ffb478'],r=.14,h=.34)
+KT[0].update(**B3('bB','bN',BURN),pebB=('peb',BURN),tuB=('tuf2',{'leaf':ASHG}));KT[2].update(**B3('bB','bN',BURN))
 def get(name):
     f,tr,tx,rs=(*S[name],150)[:4];s=f();PR,Q=s.bake_arr();h=hashlib.md5(PR.tobytes()+Q.tobytes()+str((tr,rs,list(s.mats),LIB,1)).encode()).hexdigest()[:12];fn=f'{C}/{name}_{h}.pkl'
     if os.path.exists(fn):return pickle.load(open(fn,'rb'))
