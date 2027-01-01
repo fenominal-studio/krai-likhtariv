@@ -15,7 +15,7 @@ LIT="""
  #ifdef KNT
  {vec3 V_=normalize(cameraPosition-vW),R_=reflect(-V_,N);float nv_=max(0.,dot(N,V_)),sk_=smoothstep(.30,.95,R_.y*.5+.5),sp_=pow(max(0.,dot(R_,uSun)),mix(7.,26.,mt_))*(.25+.75*l),fr_=pow(1.-nv_,3.);vec3 en_=mix(uSh*.62,uLi*1.12,sk_);float lm_=dot(base,vec3(.3,.55,.15));
  col=mix(col,(base*1.42+lm_*.10)*en_*(.42+.58*l),mt_*.66);col+=uLi*(sp_*(mt_*.62+.035)*(base*.7+.3)+fr_*(.10+.16*mt_)*sk_*(base*.5+.25));
- col+=base*smoothstep(.34,.62,base.r-max(base.g,base.b)*1.5)*1.1;if(uKG.r>.001)col+=uKG*(pow(1.-nv_,2.2)*1.05+.05);}
+ col+=base*smoothstep(.46,.74,base.r-max(base.g,base.b)*1.5)*1.1;if(uKG.r>.001)col+=uKG*(pow(1.-nv_,2.2)*1.05+.05);}
  #endif"""
 UN="""#ifdef KNT
 uniform vec3 uKG;
@@ -46,4 +46,4 @@ def patch(w,G):
     G.r("self.__g={","self.__g={KN_,")
     # після переходу між землями чи зміни героя гра стартує сама: лицаря дочікуємось на екрані завантаження
     G.r("const k=self.__W.auto;self.__W.auto=null;play(k)}","const k=self.__W.auto;self.__W.auto=null;if(HERO[k]?.knf)await Promise.race([HERO[k].need21(),new Promise(r=>setTimeout(r,12000))]);play(k)}")
-    G.r("faces21.webp?2'","faces21.webp?3'")
+    G.r("faces21.webp?2'","faces21.webp?4'")

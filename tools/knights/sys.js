@@ -14,7 +14,7 @@ const KN_={f:{warrior:{u:'lycar1.kn.gz',n:'lycar1.nor.webp',c:'sw',s:1.30},dark:
   const sw=me(m.knightMir(T,K.sw)),sh=K.sh?me(m.knightGeo(T,K.sh)):null,A0=HB[k].act,B=HB[k];
   for(const o of old)p.g.remove(o);p.g.scale.setScalar(sc);p.g.add(mesh,sw);if(sh)p.g.add(sh);
   Object.assign(p,{r,b,kn:1,ms:sh?[mesh,sw,sh]:[mesh,sw],lk:'',sw18:sw,sh18:sh,sl18:[H.sw.y[1]*.12,H.sw.y[1]],R:new m.Knight(K,cf),H,mmk:mm,pose:this.pose,post:null,pre:null,act:this.act,cut:0,mv:null,mt:0,
-   B:{idle:B.idle,guard:B.guard,act:{cry:A0.cry,draw:A0.draw,sheath:A0.sheath,flip:A0.flip,toss:A0.toss,...cf.act}},vf:0,vl:0,af:0,al:0,tr:0,pa:null,lo:0,ext:new Float32Array(3),
+   B:{idle:B.idle,guard:B.guard,act:{cry:sh?HB.warrior.act.cry:A0.cry,draw:A0.draw,sheath:A0.sheath,flip:A0.flip,toss:A0.toss,...cf.act}},vf:0,vl:0,af:0,al:0,tr:0,pa:null,lo:0,ext:new Float32Array(3),
    dress(){},ol18(){},look18:()=>0,need21:()=>Promise.resolve(),wear(s,it){this.eq[s]=it||null},arm21(it){this.it21=it||null;KN_.blade(this,it)},dk:'лицар'});
   p.gq=new T.Quaternion().fromArray(H.sw.q);p.gp=V(...H.sw.p);p.arm21(p.it21||p.eq?.w||null);look_(p,was);return p},
  // знайдений меч міняє відтінок сталі, рідкісний світиться
@@ -35,7 +35,7 @@ const KN_={f:{warrior:{u:'lycar1.kn.gz',n:'lycar1.nor.webp',c:'sw',s:1.30},dark:
   // погляд на ворога
   let lk=0;if(me&&this.cb>.4&&alive(tgt)&&!spin&&!FULL_.has(this.mv)){let d=Math.atan2(tgt.x-P.x,tgt.z-P.z)-P.a;d=Math.atan2(sin(d),cos(d));lk=abs(d)<2.2?clamp(d,-1.0,1.0)*this.cb*(this.mv?.35:.8):0}this.lo+=(lk-this.lo)*(1-Math.exp(-dt*9));i.look=this.lo;i.nod=(k==='warrior'?-.19:-.05)*this.cb*(this.mv?.4:1);
   let ext=null;if(spin){i.act={clip:'heavy',t:1,d:9,w:[[0,1.24],[9,1.24]],full:1,fi:0,hold:1}}
-  else if(this.mv){const K=this.K;i.act=K.clip?{...K,t:this.mt}:{clip:null,t:this.mt,d:K.at(-1)[0],fi:.07,fo:.14,full:FULL_.has(this.mv)};i.air=K.air||this.mv==='flip'||this.mv==='die';
+  else if(this.mv){const K=this.K;i.act=K.clip?{...K,t:this.mt}:{clip:null,t:this.mt,d:K.at(-1)[0],fi:.07,fo:.14,full:FULL_.has(this.mv),gl:this.sh18&&this.mv==='cry'?.9:0};i.air=K.air||this.mv==='flip'||this.mv==='die';
    if(!K.clip){const S=bmix(this.p2,B.idle,B.guard,this.cb),O=actPose(b,K,this.mt,S,this.p4);b.out.set(O);b.A.fill(0);bodySolve(b,O);ext=o=>{const mb=R_.mb;for(let j=0;j<mb.length;j++){const D=b.D[mb[j]];o.Q[j*4]=D.x;o.Q[j*4+1]=D.y;o.Q[j*4+2]=D.z;o.Q[j*4+3]=D.w}const h=b.X[mb[0]];o.h[0]=h.x;o.h[1]=h.y;o.h[2]=h.z}}}
   if(!ext)bmix(b.out,B.idle,B.guard,this.cb);
   R_.step(i,dt,ext);R_.apply(this.r.bones);KN_.arms(this,t,dt,me);
@@ -46,6 +46,6 @@ const KN_={f:{warrior:{u:'lycar1.kn.gz',n:'lycar1.nor.webp',c:'sw',s:1.30},dark:
   if(p.sh18){const f=id.ForeL,j=id.HandL,g=p.H.sh.g,n=kv_[2],d=kv_[3],u=kv_[4],x=kv_[5],kk=EZ.s(clamp(p.aw*1.5-.5));q1.fromArray(D,f*4);d.set(0,-1,0).applyQuaternion(q1);n.set(1,0,0).applyQuaternion(q1);u.set(0,1,0).addScaledVector(d,-.35);u.addScaledVector(n,-u.dot(n)).normalize();x.crossVectors(u,n);q3.setFromRotationMatrix(bM.makeBasis(x,u,n));v1.set(g[0]*.3,g[1]*.3,g[2]).applyQuaternion(q3).multiplyScalar(-1).addScaledVector(d,.06);v1.x+=X[j*3];v1.y+=X[j*3+1];v1.z+=X[j*3+2];
    q2.fromArray(D,c*4);v2.copy(S_.sp).applyQuaternion(q2);v2.x+=X[c*3];v2.y+=X[c*3+1];v2.z+=X[c*3+2];q2.multiply(S_.sq).slerp(q3,kk);v2.lerp(v1,kk);p.sh18.quaternion.copy(q2);p.sh18.position.copy(v2)}}};
 const kq_=Array.from({length:4},()=>new T.Quaternion()),kv_=Array.from({length:8},()=>V()),kBk=(y,x)=>{y=V(...y).normalize();x=V(...x);x.addScaledVector(y,-x.dot(y)).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,x.clone().cross(y)))},
- KNB={warrior:{p:V(-.19,.33,-.235),q:kBk([.50,-.862,-.045],[.862,.50,0])},dark:{p:V(-.235,.36,-.315),q:kBk([.47,-.88,-.04],[.88,.47,0]),sp:V(.02,-.06,-.40),sq:kBk([0,1,.06],[-1,0,0])}};
+ KNB={warrior:{p:V(-.19,.33,-.205),q:kBk([.50,-.862,-.045],[.862,.50,0])},dark:{p:V(-.235,.36,-.315),q:kBk([.47,-.88,-.04],[.88,.47,0]),sp:V(.02,-.06,-.40),sq:kBk([0,1,.06],[-1,0,0])}};
 /* поки лицар не дійшов, героя підміняє старий мандрівник: чекаємо файл там, де гра й так чекала обладунок */
 for(const k of['warrior','dark']){const p=HERO[k],n0=p?.need21;if(!p)continue;p.knf=1;p.need21=async()=>{if(await KN_.load(k))return;return n0?.call(p)}}

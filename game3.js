@@ -6,7 +6,7 @@ const WLD=3;
 T.ColorManagement.enabled=false;
 // земля живе, доки її не змінить інша: усі глобальні слухачі знімаються разом
 const AB_=new AbortController(),addEventListener=(t,f,o)=>self.addEventListener(t,f,{...(typeof o==='object'?o:{}),signal:AB_.signal});self.__dead=0;const LIFE={dead:0};
-const PICK_FACES=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='faces21.webp?3'});
+const PICK_FACES=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='faces21.webp?4'});
 const PKF=fetch('pack.json?v=881879b1f802').then(r=>r.json()),RGF=fetch('rigs.txt?v=172e8c335b98').then(r=>{if(!r.ok)throw Error('моделі не завантажились');return r.text()}),BSTF=fetch('beasts3.gz?v=d13e7f1b316c').then(r=>{if(!r.ok)throw Error('beasts');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).catch(()=>0),BSTI=new Promise(a=>{const i=new Image();i.onload=()=>i.decode().then(()=>a(i),()=>a(i));i.onerror=()=>a(0);i.src='beasts3.webp?v=20dc731df0ab'}),KITF=fetch('kit3.gz?v=67395eb3fc48').then(r=>{if(!r.ok)throw Error('kit');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).catch(()=>0),KITI=new Promise(a=>{const i=new Image();i.onload=()=>i.decode().then(()=>a(i),()=>a(i));i.onerror=()=>a(0);i.src='kit3.webp?v=ff74f584c996'}),SKI=new Image(),AMF=fetch('amethyst.fit.gz?1').then(r=>{if(!r.ok)throw Error('amethyst');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}),STF=fetch('strider.fit.gz?1').then(r=>{if(!r.ok)throw Error('strider');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}),WDFT=fetch('wanderer.fit.gz?3').then(r=>{if(!r.ok)throw Error('wanderer');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}),WDSK=new Image();WDFT.catch(()=>0);WDSK.src='wanderer.skin.webp?5';AMF.catch(()=>0);STF.catch(()=>0);SKI.src='skins.webp?v=930b2db4e142';
 const LTIP=['Стань до ворога боком: червоне коло показує, куди він ударить.','Руда йде на зброю, шкури на броню, срібнолист на зілля. Усе це робиться в майстерні.','Кожен рівень дає очко талантів. Останній талант у гілці міняє саму здібність.','Біля багаття здоров’я повертається повністю.','Побий горщики: у них трапляються мідяки.','Авторежим можна налаштувати: що робити, коли пити зілля, чи майструвати речі.','Ватажки лишають серця. Без них не зробити майстерної речі.','З риби виходить юшка: повне здоров’я і сила на три хвилини.'];let lti=Math.floor(Math.random()*LTIP.length);const bootTouch=matchMedia('(pointer:coarse)').matches||location.hash==='#phone';const ld_=(v,t)=>{const b=document.getElementById('lb'),e=document.getElementById('lp');b.classList.add('go');b.firstChild.style.transform=`scaleX(${v})`;e.dataset.progress=Math.round(v*100)+'%';e.textContent=t;document.getElementById('lh').textContent=LTIP[lti++>>1&7];return new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(f,0)));setTimeout(f,bootTouch?180:700)})},tick_=v=>{if(v){document.getElementById('lb').firstChild.style.transform=`scaleX(${v})`;document.getElementById('lp').dataset.progress=Math.round(v*100)+'%'}return new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};requestAnimationFrame(()=>setTimeout(f,0));setTimeout(f,bootTouch?80:400)})};await ld_(.2,'Малюємо землю й річку…');
 // touch — керування пальцями; phone — легка графіка: телефони й слабші відеокарти комп'ютерів; GQ: 0 легка, 1 легка зі згладжуванням, 2 повна
@@ -415,7 +415,7 @@ vec2 p=vW.xz;float al=1.,lava=0.;vec3 lv=vec3(0.);
  #ifdef KNT
  {vec3 V_=normalize(cameraPosition-vW),R_=reflect(-V_,N);float nv_=max(0.,dot(N,V_)),sk_=smoothstep(.30,.95,R_.y*.5+.5),sp_=pow(max(0.,dot(R_,uSun)),mix(7.,26.,mt_))*(.25+.75*l),fr_=pow(1.-nv_,3.);vec3 en_=mix(uSh*.62,uLi*1.12,sk_);float lm_=dot(base,vec3(.3,.55,.15));
  col=mix(col,(base*1.42+lm_*.10)*en_*(.42+.58*l),mt_*.66);col+=uLi*(sp_*(mt_*.62+.035)*(base*.7+.3)+fr_*(.10+.16*mt_)*sk_*(base*.5+.25));
- col+=base*smoothstep(.34,.62,base.r-max(base.g,base.b)*1.5)*1.1;if(uKG.r>.001)col+=uKG*(pow(1.-nv_,2.2)*1.05+.05);}
+ col+=base*smoothstep(.46,.74,base.r-max(base.g,base.b)*1.5)*1.1;if(uKG.r>.001)col+=uKG*(pow(1.-nv_,2.2)*1.05+.05);}
  #endif
  col+=vec3(.55,.75,.85)*pow(1.-max(0.,dot(N,vec3(0.,.70,.71))),2.5)*(.22+.35*uDk)*RK;col=mix(col,1.-.34*exp(-(col-.66)/.34),step(.66,col));
  #ifdef GEAR
@@ -630,7 +630,7 @@ col=base*(mix(uSh,uLi,l)+vA*1.2);col*=1.+.16*smoothstep(.5,.8,nl)*l;
  #ifdef KNT
  {vec3 V_=normalize(cameraPosition-vW),R_=reflect(-V_,N);float nv_=max(0.,dot(N,V_)),sk_=smoothstep(.30,.95,R_.y*.5+.5),sp_=pow(max(0.,dot(R_,uSun)),mix(7.,26.,mt_))*(.25+.75*l),fr_=pow(1.-nv_,3.);vec3 en_=mix(uSh*.62,uLi*1.12,sk_);float lm_=dot(base,vec3(.3,.55,.15));
  col=mix(col,(base*1.42+lm_*.10)*en_*(.42+.58*l),mt_*.66);col+=uLi*(sp_*(mt_*.62+.035)*(base*.7+.3)+fr_*(.10+.16*mt_)*sk_*(base*.5+.25));
- col+=base*smoothstep(.34,.62,base.r-max(base.g,base.b)*1.5)*1.1;if(uKG.r>.001)col+=uKG*(pow(1.-nv_,2.2)*1.05+.05);}
+ col+=base*smoothstep(.46,.74,base.r-max(base.g,base.b)*1.5)*1.1;if(uKG.r>.001)col+=uKG*(pow(1.-nv_,2.2)*1.05+.05);}
  #endif
  col+=vec3(.55,.75,.85)*pow(1.-max(0.,dot(N,vec3(0.,.70,.71))),2.5)*(.20+.30*uDk)*RK;col=mix(col,1.-.34*exp(-(col-.66)/.34),step(.66,col));
  #ifdef GEAR
@@ -2897,7 +2897,7 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
 /* ============ ЛИЦАРІ: воїн і темний паладин — готові моделі автора гри ============
    Тіло, рухи, тканина й зброя живуть у knights.js. Файл лицаря довантажується, коли обирають його клас;
    доти (і якщо файл не дійшов) стоїть старий герой, тож гра не чекає й не ламається. */
-const KN_={f:{warrior:{u:'lycar1.kn.gz?v=77af10a041',n:'lycar1.nor.webp?v=08ea1afa88',c:'sw',s:1.30},dark:{u:'lycar2.kn.gz?v=82ef719dfa',n:'lycar2.nor.webp?v=737b004c9b',c:'ew',s:1.24}},j:{},
+const KN_={f:{warrior:{u:'lycar1.kn.gz?v=eedf1c3047',n:'lycar1.nor.webp?v=08ea1afa88',c:'sw',s:1.30},dark:{u:'lycar2.kn.gz?v=a03693c7d4',n:'lycar2.nor.webp?v=737b004c9b',c:'ew',s:1.24}},j:{},
  mats(tx,nr){const u={...U,tS:{value:tx},tK:{value:nr},uKG:{value:V(0,0,0)}},mk=d=>mat({ACTOR:1,PNT:1,KNT:1,...(nr?{KNN:1}:{}),...d},{uniforms:u}),h=k=>({HIT:M[k].defines.HIT});const o={hero:mk({}),hitW:mk(h('hitW')),hitI:mk(h('hitI')),hitR:mk(h('hitR')),u};o.foe=o.actor=o.hero;return o},
  load(k){return this.j[k]||(this.j[k]=(async()=>{try{const f=this.f[k],m=this.m||(this.m=await import('./knights.js?v=1fba04168f')),K=await m.readKnight(f.u);let nr=null;if(!phone)try{const i=new Image();i.src=f.n;await i.decode();nr=wTex(i);nr.anisotropy=2}catch{}
    if(!K.col)throw Error('фарба');if(LIFE.dead)return 0;const p=this.up(k,K,nr);try{if(rd.compileAsync)await Promise.race([rd.compileAsync(p.g,cam,scene),new Promise(r=>setTimeout(r,2500))])}catch{}return 1}catch(e){console.warn('Лицар: запасний вигляд',e);this.j[k]=null;return 0}})())},
@@ -2910,7 +2910,7 @@ const KN_={f:{warrior:{u:'lycar1.kn.gz?v=77af10a041',n:'lycar1.nor.webp?v=08ea1a
   const sw=me(m.knightMir(T,K.sw)),sh=K.sh?me(m.knightGeo(T,K.sh)):null,A0=HB[k].act,B=HB[k];
   for(const o of old)p.g.remove(o);p.g.scale.setScalar(sc);p.g.add(mesh,sw);if(sh)p.g.add(sh);
   Object.assign(p,{r,b,kn:1,ms:sh?[mesh,sw,sh]:[mesh,sw],lk:'',sw18:sw,sh18:sh,sl18:[H.sw.y[1]*.12,H.sw.y[1]],R:new m.Knight(K,cf),H,mmk:mm,pose:this.pose,post:null,pre:null,act:this.act,cut:0,mv:null,mt:0,
-   B:{idle:B.idle,guard:B.guard,act:{cry:A0.cry,draw:A0.draw,sheath:A0.sheath,flip:A0.flip,toss:A0.toss,...cf.act}},vf:0,vl:0,af:0,al:0,tr:0,pa:null,lo:0,ext:new Float32Array(3),
+   B:{idle:B.idle,guard:B.guard,act:{cry:sh?HB.warrior.act.cry:A0.cry,draw:A0.draw,sheath:A0.sheath,flip:A0.flip,toss:A0.toss,...cf.act}},vf:0,vl:0,af:0,al:0,tr:0,pa:null,lo:0,ext:new Float32Array(3),
    dress(){},ol18(){},look18:()=>0,need21:()=>Promise.resolve(),wear(s,it){this.eq[s]=it||null},arm21(it){this.it21=it||null;KN_.blade(this,it)},dk:'лицар'});
   p.gq=new T.Quaternion().fromArray(H.sw.q);p.gp=V(...H.sw.p);p.arm21(p.it21||p.eq?.w||null);look_(p,was);return p},
  // знайдений меч міняє відтінок сталі, рідкісний світиться
@@ -2931,7 +2931,7 @@ const KN_={f:{warrior:{u:'lycar1.kn.gz?v=77af10a041',n:'lycar1.nor.webp?v=08ea1a
   // погляд на ворога
   let lk=0;if(me&&this.cb>.4&&alive(tgt)&&!spin&&!FULL_.has(this.mv)){let d=Math.atan2(tgt.x-P.x,tgt.z-P.z)-P.a;d=Math.atan2(sin(d),cos(d));lk=abs(d)<2.2?clamp(d,-1.0,1.0)*this.cb*(this.mv?.35:.8):0}this.lo+=(lk-this.lo)*(1-Math.exp(-dt*9));i.look=this.lo;i.nod=(k==='warrior'?-.19:-.05)*this.cb*(this.mv?.4:1);
   let ext=null;if(spin){i.act={clip:'heavy',t:1,d:9,w:[[0,1.24],[9,1.24]],full:1,fi:0,hold:1}}
-  else if(this.mv){const K=this.K;i.act=K.clip?{...K,t:this.mt}:{clip:null,t:this.mt,d:K.at(-1)[0],fi:.07,fo:.14,full:FULL_.has(this.mv)};i.air=K.air||this.mv==='flip'||this.mv==='die';
+  else if(this.mv){const K=this.K;i.act=K.clip?{...K,t:this.mt}:{clip:null,t:this.mt,d:K.at(-1)[0],fi:.07,fo:.14,full:FULL_.has(this.mv),gl:this.sh18&&this.mv==='cry'?.9:0};i.air=K.air||this.mv==='flip'||this.mv==='die';
    if(!K.clip){const S=bmix(this.p2,B.idle,B.guard,this.cb),O=actPose(b,K,this.mt,S,this.p4);b.out.set(O);b.A.fill(0);bodySolve(b,O);ext=o=>{const mb=R_.mb;for(let j=0;j<mb.length;j++){const D=b.D[mb[j]];o.Q[j*4]=D.x;o.Q[j*4+1]=D.y;o.Q[j*4+2]=D.z;o.Q[j*4+3]=D.w}const h=b.X[mb[0]];o.h[0]=h.x;o.h[1]=h.y;o.h[2]=h.z}}}
   if(!ext)bmix(b.out,B.idle,B.guard,this.cb);
   R_.step(i,dt,ext);R_.apply(this.r.bones);KN_.arms(this,t,dt,me);
@@ -2942,7 +2942,7 @@ const KN_={f:{warrior:{u:'lycar1.kn.gz?v=77af10a041',n:'lycar1.nor.webp?v=08ea1a
   if(p.sh18){const f=id.ForeL,j=id.HandL,g=p.H.sh.g,n=kv_[2],d=kv_[3],u=kv_[4],x=kv_[5],kk=EZ.s(clamp(p.aw*1.5-.5));q1.fromArray(D,f*4);d.set(0,-1,0).applyQuaternion(q1);n.set(1,0,0).applyQuaternion(q1);u.set(0,1,0).addScaledVector(d,-.35);u.addScaledVector(n,-u.dot(n)).normalize();x.crossVectors(u,n);q3.setFromRotationMatrix(bM.makeBasis(x,u,n));v1.set(g[0]*.3,g[1]*.3,g[2]).applyQuaternion(q3).multiplyScalar(-1).addScaledVector(d,.06);v1.x+=X[j*3];v1.y+=X[j*3+1];v1.z+=X[j*3+2];
    q2.fromArray(D,c*4);v2.copy(S_.sp).applyQuaternion(q2);v2.x+=X[c*3];v2.y+=X[c*3+1];v2.z+=X[c*3+2];q2.multiply(S_.sq).slerp(q3,kk);v2.lerp(v1,kk);p.sh18.quaternion.copy(q2);p.sh18.position.copy(v2)}}};
 const kq_=Array.from({length:4},()=>new T.Quaternion()),kv_=Array.from({length:8},()=>V()),kBk=(y,x)=>{y=V(...y).normalize();x=V(...x);x.addScaledVector(y,-x.dot(y)).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,x.clone().cross(y)))},
- KNB={warrior:{p:V(-.19,.33,-.235),q:kBk([.50,-.862,-.045],[.862,.50,0])},dark:{p:V(-.235,.36,-.315),q:kBk([.47,-.88,-.04],[.88,.47,0]),sp:V(.02,-.06,-.40),sq:kBk([0,1,.06],[-1,0,0])}};
+ KNB={warrior:{p:V(-.19,.33,-.205),q:kBk([.50,-.862,-.045],[.862,.50,0])},dark:{p:V(-.235,.36,-.315),q:kBk([.47,-.88,-.04],[.88,.47,0]),sp:V(.02,-.06,-.40),sq:kBk([0,1,.06],[-1,0,0])}};
 /* поки лицар не дійшов, героя підміняє старий мандрівник: чекаємо файл там, де гра й так чекала обладунок */
 for(const k of['warrior','dark']){const p=HERO[k],n0=p?.need21;if(!p)continue;p.knf=1;p.need21=async()=>{if(await KN_.load(k))return;return n0?.call(p)}}
 /* удар відчувається: коротка зупинка в мить влучання */
