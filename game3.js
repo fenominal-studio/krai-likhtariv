@@ -4750,7 +4750,10 @@ const navGroundRay=(ax,az,bx,bz)=>{
   if(Math.abs(tx-tz)<1e-8&&steep(i+sx,j)&&steep(i,j+sz)&&bridge(ax+dx*u,az+dz*u)===null)return false;
   if(tx<=u){i+=sx;tx+=hx}if(tz<=u){j+=sz;tz+=hz}t=u
  }return true};
-const navClear=(ax,az,bx,bz,r,ign)=>{if(ax>CX0&&!navGroundRay(ax,az,bx,bz))return false;const d=hypot(bx-ax,bz-az),n=Math.ceil(d/.14)||1,area=pArea17(ax,az);for(let i=1;i<=n;i++){const X=mix(ax,bx,i/n),Z=mix(az,bz,i/n);if(pArea17(X,Z)!==area||!walk(X,Z))return false;const L=cell(X,Z);for(let j=0;j<L.length;j++){const s=L[j],q=s[2]+r;if(abs(X-s[0])>q+.15||abs(Z-s[1])>q+.15)continue;const dx=bx-ax,dz=bz-az,t=d?clamp(((s[0]-ax)*dx+(s[1]-az)*dz)/(d*d),0,1):0,a=ax+dx*t-s[0],b=az+dz*t-s[1];if(a*a+b*b<q*q&&!(d*(1-t)<1.25&&ign&&ign.includes(s)))return false}}return true};
+const navClear=(ax,az,bx,bz,r,ign)=>{if(ax>CX0&&!navGroundRay(ax,az,bx,bz))return false;const d=hypot(bx-ax,bz-az),n=Math.ceil(d/.14)||1,area=pArea17(ax,az);for(let i=1;i<=n;i++){const X=mix(ax,bx,i/n),Z=mix(az,bz,i/n);if(pArea17(X,Z)!==area||!walk(X,Z))return false;const L=cell(X,Z);for(let j=0;j<L.length;j++){const s=L[j],q=s[2]+r;if(abs(X-s[0])>q+.15||abs(Z-s[1])>q+.15)continue;const dx=bx-ax,dz=bz-az,t=d?clamp(((s[0]-ax)*dx+(s[1]-az)*dz)/(d*d),0,1):0,a=ax+dx*t-s[0],b=az+dz*t-s[1];const body=.32,peel=d>0&&t<1e-9&&r>=body&&r<=.345&&hypot(ax-s[0],az-s[1])+1e-6>=s[2]+body;
+ // At a real-body tangent, only leave the extra planning margin monotonically.
+ // A ray which approaches the solid still has a positive closest-point t and is blocked.
+ if(a*a+b*b<q*q&&!peel&&!(d*(1-t)<1.25&&ign&&ign.includes(s)))return false}}return true};
 // Cached edges validate actual traversable space, not just neighbouring grid centres.
 const navBound=(i,j)=>i>=0&&j>=0&&i<NW&&j<NH,navPt=k=>[NX+k%NW,NZ+(k/NW|0)];
 const navInit=()=>{const x=NX,z=NZ,mode=0;if(!navEdges||edgeX!==x||edgeZ!==z||edgeMode!==mode){edgeX=x;edgeZ=z;edgeMode=mode;navEdges=new Uint8Array(NW*NH*2);navCells=new Uint8Array(NW*NH).fill(9)}};
