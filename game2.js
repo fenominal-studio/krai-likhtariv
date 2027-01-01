@@ -1511,7 +1511,7 @@ const ACL={warrior:'war',mage:'mage',paladin:'pal',hunter:'hunter',spear:'spear'
   return ARM[n]={yy:H.map(h=>h&&h[7]),g:H.map(h=>{if(!h)return null;const[c,s,p,nn,uv,cl,gl]=h,P=new Int16Array(b.slice(o0+p,o0+p+c*6)),N=new Int8Array(b,o0+nn,c*3),U_=new Uint16Array(b.slice(o0+uv,o0+uv+c*4)),C=new Uint8Array(b,o0+cl,c),L=new Uint8Array(b,o0+gl,c),f=(k,a)=>{const q=new Float32Array(a*c);for(let i=0;i<q.length;i++)q[i]=k(i);return new T.BufferAttribute(q,a)},g=new T.BufferGeometry();
    g.setAttribute('position',f(i=>P[i]*s,3));g.setAttribute('normal',f(i=>N[i]/120,3));g.setAttribute('uv',f(i=>U_[i]/65535,2));g.setAttribute('aCol',f(i=>C[i/3|0]/255,3));g.setAttribute('aEdge',f(()=>9,3));g.setAttribute('aGlow',f(i=>L[i]/255,1));g.setAttribute('aSl',f(()=>0,1));g.computeBoundingSphere();return g})}}catch(e){console.warn(e);ARM[n]=null;return 0}})())},
  // держаки трохи тонші, ніж на аркуші: рука має їх обхопити
- ASZ={mage:[.86,.80],spear:[.84,.78],hunter:[1,.9],x:[1,1]},
+ ASZ={mage:[.74,.70,.96],spear:[.76,.72,.98],hunter:[.92,.84,.94],paladin:[.80,.80,.84],x:[1,1,1]},
  // імена за малюнками: рідкісна зброя зветься так, як виглядає
  ANM={mage:['Місячний Дзвін','Янтарний Оберіг','Дубова Гілка','Синя Зірниця','Колючий Обруч','Вугільна Корона',,,,'Ліхтарна Ліана'],paladin:['Кам’яна Голова','Заклепаний Молот','Зоряний Бойок','Прапорний Молот','Арочна Голова',,,'Зоряна Булава','Довгий Клинок'],hunter:['Кам’яна Дуга','Кістяний Лук','Сизий Вигин',,,,,,'Рогатий Лук','Листяна Дуга'],spear:['Блакитний Наконечник','Місячна Алебарда','Крилатий Спис','Золоті Китиці','Сутінковий Серп','Кришталевий Спис','Листяне Вістря','Громовий Спис','Довга Сталь','Терновий Спис']},
  // малюнок для речі: рідкісна пам’ятає свій, звичайна — за виглядом і матеріалом
@@ -1995,6 +1995,30 @@ const HB={};// опис кожного класу: основні пози й д
    sky:[[.12,po(G,{tw:0,h:[0,-.30,0],H:[8,0,0],C:[26,0,0]}),'o'],[.26,po(G,{tw:0,h:[0,.10,0],H:[-8,0,0],C:[-22,0,0],N:[-30,0,0],R:[-.18,1.92,.06],dR:[0,1,.02],uR:[0,0,1],eR:[-1,.1,-.1],aL:[0],L:[.50,1.0,-.10],fL:[.03,.14,.14,30,8],fR:[-.05,.04,-.12,50,-20]}),'b'],[.56,po(G,{tw:0,h:[0,.10,0],H:[-8,0,0],C:[-20,0,0],N:[-28,0,0],R:[-.18,1.90,.06],dR:[0,1,.02],uR:[0,0,1],eR:[-1,.1,-.1],aL:[0],L:[.50,1.0,-.10],fL:[.03,.14,.14,30,8],fR:[-.05,.04,-.12,50,-20]}),'l'],[.86,0,'s']],
    cry:[[.10,po(G,{tw:0,h:[0,-.22,0],C:[28,0,0],N:[16,0,0]}),'o'],[.24,po(G,{tw:0,h:[0,-.02,0],H:[-4,-6,0],C:[-16,-4,0],N:[-16,0,0],R:[-.40,1.66,.14],dR:[-.92,.30,.1],uR:[0,0,1],eR:[-1,0,-.1],aL:[0],L:[.48,1.10,-.06],eL:[.8,-.2,-.6]}),'b'],[.44,po(G,{tw:0,h:[0,-.03,0],H:[-4,-6,0],C:[-14,-4,0],N:[-14,0,0],R:[-.40,1.64,.14],dR:[-.92,.30,.1],uR:[0,0,1],eR:[-1,0,-.1],aL:[0],L:[.48,1.10,-.06],eL:[.8,-.2,-.6]}),'l'],[.66,0,'s']]},
    spin:po(G,{H:[6,0,0],C:[12,-24,0],h:[0,-.22,0],fL:[.10,0,.14,14,20],fR:[-.12,0,-.14,22,-30],R:[-.36,1.22,.30],dR:[-.80,.05,.60],uR:[0,1,0],tw:1}),ram:po(HB.warrior.ram,{R:[-.20,1.10,.20],dR:[.05,.0,1]})}}
+ /* ---- спокій без зброї в руках, як у воїна: зброя за спиною чи на поясі, у бою герой її дістає ---- */
+ {const Wa=HB.warrior,I=po(P_0,{h:[0,-.012,0],H:[0,3,0],C:[-1,-2,0],fL:[.02,0,.06,0,16],fR:[-.02,0,-.05,0,-22]}),K=a=>{a.hit=.3;a.tr=[9,9];return a},
+  free={aL:[1,-3,15,8],aR:[1,-3,15,8],tw:0},rn=o=>po(P_0,{...o}),
+  // дістати зі спини правою (посох, спис, дворучний меч)
+  over=(k,o={})=>{const G=HB[k].guard,w1=po(I,{C:[-3,-20,0],H:[0,-6,0],N:[3,10,0],aR:[0],R:[-.205,1.60,-.13],eR:[-.85,.45,-.1],dR:[-.42,.90,-.08],uR:[.9,.42,0],aL:[0],L:[.16,1.10,.26],eL:[.8,-.5,-.2],tw:0}),
+    w2=po(w1,{C:[-4,-26,0],R:[-.32,1.84,.0],dR:[-.55,.78,-.30],eR:[-.9,.4,.1],h:[0,-.05,0],L:[.10,1.20,.34]}),
+    w3=po(G,{C:[0,-28,0],H:[2,-18,0],R:[-.36,1.66,.20],dR:[-.45,.80,.40],eR:[-.95,.1,.2],h:[0,-.09,-.01],tw:0,...o});
+   HB[k].act.draw=K([[.13,w1,'s'],[.22,w2,'s'],[.34,w3,'s'],[.54,0,'s']]);HB[k].act.sheath=K([[.20,w3,'s'],[.34,w2,'s'],[.44,w1,'s'],[.72,0,'s']])};
+  HB.dark.act.draw=Wa.act.draw;HB.dark.act.sheath=Wa.act.sheath;over('mage');over('spear',{tw:.1});
+  // лук: ліва рука за ліве плече
+  {const G=HB.hunter.guard,w1=po(I,{C:[-3,18,0],H:[0,6,0],N:[3,-10,0],aL:[0],L:[.205,1.58,-.13],eL:[.85,.45,-.1],dL:[.35,.93,-.05],uL:[.93,-.35,0],aR:[0],R:[-.16,1.10,.26],eR:[-.8,-.5,-.2]}),
+    w2=po(w1,{C:[-4,22,0],L:[.33,1.80,.02],dL:[.30,.90,.30],eL:[.9,.4,.1],h:[0,-.05,0],R:[-.10,1.20,.30]}),w3=po(G,{C:[0,-14,0],H:[2,-12,0],L:[.30,1.52,.40],dL:[-.10,.98,.15],uL:[.3,-.05,.95],h:[0,-.08,0]});
+   HB.hunter.act.draw=K([[.13,w1,'s'],[.22,w2,'s'],[.34,w3,'s'],[.54,0,'s']]);HB.hunter.act.sheath=K([[.20,w3,'s'],[.34,w2,'s'],[.44,w1,'s'],[.72,0,'s']])}
+  // паладин: права до молота на поясі, ліва по щит за плечем
+  {const G=HB.paladin.guard,w1=po(I,{C:[5,4,0],N:[6,-6,0],h:[0,-.05,0],aR:[0],R:[-.36,.90,.06],eR:[-.7,.1,-.7],dR:[-.05,.95,-.28],uR:[1,0,0],aL:[0],L:[.22,1.52,-.16],eL:[.9,.35,-.2],dL:[0,1,0],uL:[0,0,-1]}),
+    w2=po(w1,{C:[0,14,0],N:[2,-4,0],R:[-.46,1.06,.16],dR:[-.25,.85,.45],uR:[0,-.45,.9],L:[.52,1.40,.06],dL:[0,1,0],uL:[1,0,.1],eL:[.9,.2,-.4]}),w3=po(G,{C:[2,-8,0],H:[2,-10,0],R:[-.46,1.26,.16],dR:[-.20,.92,.30],L:[.40,1.20,.36],uL:[.6,-.05,.8],h:[0,-.08,0]});
+   HB.paladin.act.draw=K([[.13,w1,'s'],[.23,w2,'s'],[.35,w3,'s'],[.54,0,'s']]);HB.paladin.act.sheath=K([[.20,w3,'s'],[.34,w2,'s'],[.44,w1,'s'],[.72,0,'s']])}
+  // стійки спокою: у кожного своя вдача
+  HB.paladin.idle=po(I,{...free,C:[-3,0,0],fL:[.05,0,.03,0,18],fR:[-.05,0,-.02,0,-18],aL:[0],L:[.17,1.02,.19],eL:[1,-.1,-.25],aR:[0],R:[-.17,1.02,.19],eR:[-1,-.1,-.25]});
+  HB.hunter.idle=po(I,{...free,H:[0,-4,1],C:[0,4,-1],fL:[.03,0,.0,0,20],fR:[-.02,0,.05,0,-14],aR:[0],R:[-.245,1.02,.12],eR:[-1,.05,-.35],aL:[1,-2,20,11]});
+  HB.mage.idle=po(I,{...free,C:[1,-2,0],N:[4,0,0],aL:[0],L:[.07,1.13,.27],eL:[1,-.45,-.1],aR:[0],R:[-.07,1.10,.285],eR:[-1,-.45,-.1]});
+  HB.spear.idle=po(I,{...free,fL:[.03,0,.11,0,14],fR:[-.03,0,-.08,4,-32],H:[1,8,0],C:[2,3,0],aL:[1,2,26,13],aR:[1,-5,24,14]});
+  HB.dark.idle=po(I,{...free,fL:[.07,0,.06,0,20],fR:[-.07,0,-.05,0,-24],h:[0,-.02,0],C:[6,-3,0],N:[10,4,0],aL:[1,3,24,20],aR:[1,1,26,20]});
+  HB.paladin.run=rn({C:[4,0,0]});HB.hunter.run=rn({C:[6,0,0]});HB.mage.run=rn({C:[5,0,0]});HB.spear.run=rn({C:[9,0,0]});HB.dark.run=rn({C:[7,0,0],N:[3,0,0]})}
  /* спільне: перекид, сальто, підібрати, торкнутися, смерть */
  for(const k in HB){const H=HB[k],G=H.guard,g=o=>po(G,{tw:0,aL:[0],aR:[0],fh:1,...(k==='warrior'||k==='dark'?{dR:[.75,.35,.55],uR:[0,-.8,.6]}:k==='spear'?{dR:[-.95,.1,.25],uR:[0,1,0]}:k==='hunter'?{dL:[.1,.35,.93],uL:[.5,-.8,.3]}:{}),eL:[.8,-.4,-.5],eR:[-.8,-.4,-.5],...o}),tk={L:[.20,1.04,.34],R:[-.20,1.04,.34],fL:[-.03,.30,.24,10,0],fR:[.03,.30,.20,10,0]};
   H.act.roll=[[.05,g({...tk,fh:.4,h:[0,-.36,.10],H:[52,0,0],C:[84,0,0],N:[86,0,0]}),'d'],[.14,g({...tk,h:[0,-.50,.06],H:[165,0,0],C:[205,0,0],N:[215,0,0]}),'l'],[.23,g({...tk,h:[0,-.46,.02],H:[280,0,0],C:[318,0,0],N:[326,0,0]}),'l'],[.31,g({...tk,fh:.25,h:[0,-.30,.02],H:[368,-10,0],C:[392,-14,0],N:[370,0,0],fL:[.02,0,.20,0,8],fR:[-.04,0,-.18,30,-24]}),'d']];
@@ -2020,7 +2044,7 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
    if(!(this.mv&&this.mt===0)&&!snap){if(this.sw>this.psw+.05&&!spin)this.act(this.sd>0?'cut':'back');else if(k==='hunter'&&this.aim>this.pai+.05)this.act(this.aim>.35?'pierce':'shot');else if(k==='mage'&&this.cs>this.pcs+.05&&this.it<=.9)this.act((this.zn=!this.zn)?'zap':'zap2');else if(this.it>this.pit+.3&&this.cb<.4)this.act(actIO?.node||this.low?'pick':'use')}}}
   this.psw=this.sw;this.pai=this.aim;this.pcs=this.cs;if(this.it>0)this.it-=dt;this.pit=this.it;
   const want=me&&!dead&&(P.cb>0||spin||ram||this.mv&&!SOFT_.has(this.mv)&&this.mv!=='roll'&&this.mv!=='flip');this.cb+=((want?1:0)-this.cb)*(1-Math.exp(-dt*(want?12:5)));
-  if(k==='warrior'){if(want&&!this.arm){this.arm=0;if(!this.mv)this.act('draw');if(this.mt>.10||this.mv!=='draw')this.arm=1}else if(!want&&this.arm&&!this.mv)this.act('sheath');if(this.mv==='sheath'&&this.mt>.38)this.arm=0;this.aw+=(this.arm-this.aw)*(1-Math.exp(-dt*26));if(snap)this.aw=this.arm}
+  if(B.act.draw){if(want&&!this.arm){this.arm=0;if(!this.mv)this.act('draw');if(this.mt>.10||this.mv!=='draw')this.arm=1}else if(!want&&this.arm&&!this.mv)this.act('sheath');if(this.mv==='sheath'&&this.mt>.38)this.arm=0;this.aw+=(this.arm-this.aw)*(1-Math.exp(-dt*26));if(snap)this.aw=this.arm}
   if(this.hs>0)this.hs-=dt;if(this.mv){this.mt+=dt*(this.hs>0?.12:this.ts||1);const e=this.K.at(-1)[0];if(this.mt>e){if(this.mv==='die')this.mt=e;else{if(this.K.at(-1)[1]){this.lx.set(b.out);for(const c of[BC.hp,BC.cp,BC.np])this.lx[c]=Math.atan2(sin(this.lx[c]),cos(this.lx[c]));this.ex=0}this.mv=null}}}
   // швидкість: ривок і таран не розганяють крок до смішного
   let vx=0,vz=0,a=me?P.a:0;if(me&&v>.01&&!dead){vx=P.vx;vz=P.vz;if(hypot(vx,vz)<.1){const V_=v*P.spd*1.35;vx=sin(a)*V_;vz=cos(a)*V_}const l=hypot(vx,vz);if(l>8.4){vx*=8.4/l;vz*=8.4/l}}if(ram){vx=sin(P.a)*9;vz=cos(P.a)*9}
@@ -2059,7 +2083,7 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
   // решта наборів — окремі сітки на тому самому скелеті
   const xs_=s=>{const g=wGeo(wNm(s)),m=new T.SkinnedMesh(g,r.mesh.mm.hero);m.mm=wMats(s);m.material=m.mm[p.lk||'hero']||m.mm.hero;m.bind(r.mesh.skeleton,new T.Matrix4());m.frustumCulled=false;m.castShadow=!phone;m.receiveShadow=true;p.g.add(m);p.ms.push(m);p.xs[s]=m;return m};
   // вигляд кожної речі: вибране в гардеробі, інакше за знайденим спорядженням, інакше перший набір класу
-  p.look18=i=>{const h=s=>WMD[s]>>i&1?s:0,o=p.wv?.[i];if(o!==undefined&&o!==null)return h(C.s.includes(o)?o:o?C.b:0);const it=p.eq[WSL[i]],s=it?(i===0&&C.h||C.t)[it.t||0]:C.b;return h(C.s.includes(s)?s:C.b)};
+  p.look18=i=>{const h=s=>WMD[s]>>i&1?s:0,o=p.wv?.[i];if(o!==undefined&&o!==null)return h(C.s.includes(o)?o:o?C.b:0);const s=p.set21();return h(C.s.includes(s)?s:C.b)};p.set21=()=>{let b=null,q=-1;for(const s of['b','s','h']){const it=p.eq[s];if(it){let v=0;try{v=itPw(it)}catch(e){v=(it.l||1)*(it.r||1)}if(v>q){q=v;b=it}}}return b?C.t[b.t||0]:C.b};
   p.dress=function(){const L=[];let any=0;for(let i=0;i<WNM.length;i++){let s=p.look18(i);if(s>1&&WLD8[s]!==1){wLoad(s).then(ok=>ok&&p.dress());s=C.b>1&&WLD8[C.b]===1&&WMD[C.b]>>i&1?C.b:1}L.push(s);if(s)any|=1<<i}
    // без каптура видно волосся: своє в набору, що на плечах, а як там його нема, то будь-яке готове
    let hr=0;if(!L[0]){hr=[L[1],L[2],L[4],C.b].find(s=>WHR.has(s))||C.s.find(s=>WHR.has(s))||19;if(WLD8[hr]!==1){wLoad(hr).then(ok=>ok&&p.dress());hr=0}}L.push(hr);
@@ -2070,6 +2094,12 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
   // усе, що видно на герої просто зараз, довантажене
   p.need21=()=>Promise.all([...new Set(WNM.map((_,i)=>p.look18(i)))].filter(s=>s>1).map(s=>wLoad(+s)).concat(ACL[k]?aLoad(k):[])).then(()=>{p.dress();p.arm21?.(p.it21)});
   if(k==='warrior')p.dress();return p};
+ /* зброя поза боєм: L — що, у якій руці, на якій кістці лежить; y — куди дивиться вістря, x — боком до спини */
+ const stow21=(p,L)=>{const b=p.b,id=p.r.id,post=p.post,q1=new T.Quaternion(),v1=V(),v2=V();for(const o of L){const y=V(...o.y).normalize(),x=V(...o.x);x.addScaledVector(y,-x.dot(y)).normalize();o.q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,x.clone().cross(y)));o.Y=y;o.p=V(...o.at);p.g.add(o.w.m)}p.fi=0;
+  p.post=function(t,dt,snap,cb,w){const a=clamp(this.aw),k=EZ.s(a),f=a>.5?1:0;if(f!==this.fi&&this.dress){this.fi=f;this.dress()}
+   for(const o of L){const m=o.w.m,D=b.D[id[o.bone]],g=m.geometry;if(o.mid!==0&&g!==o.g){o.g=g;if(!g.boundingBox)g.computeBoundingBox();o.c=(g.boundingBox.min.y+g.boundingBox.max.y)/2*m.scale.y*(o.mid??1)}
+    v1.copy(o.p);if(o.c)v1.addScaledVector(o.Y,-o.c);v1.applyQuaternion(D).add(b.X[id[o.bone]]);q1.copy(D).multiply(o.q);const h=o.lag?EZ.s(clamp(a*1.5-.5)):k;if(h>0){q1.slerp(o.w.Q,h);v1.lerp(o.w.P,h)}m.quaternion.copy(q1);m.position.copy(v1)}
+   post?.call(this,t,dt,snap,cb,w)}};
  /* воїн: старий мандрівник, виліплений за аркушами автора гри, з власним великим дворучним мечем */
  if(WAOK){const p=hero_('warrior','Wanderer',1.36,{lo:.90,br:1},{bob:.85,lean:13,tw:.85,wide:.10,wideR:.085,cad:.97,wr:1.5}),r=p.r,b=p.b,id=r.id,h=r.G.h;
   wSuit(p,'warrior');
@@ -2083,21 +2113,21 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
   p.fi=0;p.post=function(t,dt,snap){const dC=b.D[id.Chest],k=EZ.s(clamp(this.aw)),f=this.aw>.5?1:0;if(f!==this.fi){this.fi=f;this.dress()}bq_.copy(dC).multiply(qb_).slerp(b.wR.Q,k);bv_.copy(bk).applyQuaternion(dC).add(b.X[id.Chest]).lerp(b.wR.P,k);m.quaternion.copy(bq_);m.position.copy(bv_)};
   p.pose=pose_}
  if(WAOK){
-  const W0={lo:.90,br:1},put=(p,k,W_,i)=>{const A=ARM[ACL[k]];if(!A?.g||!A.g[i])return 0;const m=W_.m||W_;m.geometry=A.g[i];const q=ASZ[k]||ASZ.x;if(!m.a21){m.a21=1;m.mm=wMats('a'+ACL[k])}if(W_.m)m.scale.set(q[0],1,q[1]);else m.scale.setScalar(1);m.material=m.mm[p.lk||'hero']||m.mm.hero;m.visible=m.v21!==0;return 1},
+  const W0={lo:.90,br:1},put=(p,k,W_,i)=>{const A=ARM[ACL[k]];if(!A?.g||!A.g[i])return 0;const m=W_.m||W_;m.geometry=A.g[i];const q=ASZ[k]||ASZ.x;if(!m.a21){m.a21=1;m.mm=wMats('a'+ACL[k])}if(W_.m)k==='paladin'&&i>=5&&i<=6||k==='paladin'&&i===9?m.scale.setScalar(.88):m.scale.set(q[0],q[2]||1,q[1]);else m.scale.setScalar(k==='mage'?.72:1);m.material=m.mm[p.lk||'hero']||m.mm.hero;m.visible=m.v21!==0;return 1},
    wp=(n,t)=>{const m=gearMesh(n,t);m.visible=false;m.v21=1;return m},hold=(p,k,f)=>{p.fi=1;p.it21=null;p.arm21=it=>{p.it21=it||null;const A=ARM[ACL[k]];if(A?.g)f(aIdx(k,it));else aLoad(k).then(A=>A&&f(aIdx(k,p.it21)))}};
   /* паладин: молот, булава чи меч у правій, щит за набором */
   {const p=hero_('paladin','Wanderer',1.36,W0,{bob:.8,lean:11,tw:.8,wide:.10,wideR:.07,cad:.95,wr:1.3}),A_=wAxes([0,1,0],[1,0,0]),hm=wp('hammer'),sh=wp('shield');p.fi=1;
    p.b.wR=hang(p,hm,'GripR',A_,[0,1,0]);p.b.wL=hang(p,sh,'GripL',wAxes([0,1,0],[0,0,1]),[0,1,0]);const SHS={11:5,12:9,13:6};
-   hold(p,'paladin',i=>{put(p,'paladin',p.b.wR,i);put(p,'paladin',p.b.wL,SHS[p.L[9]||p.L[2]]??5)});p.on21=()=>ARM.pal?.g&&put(p,'paladin',p.b.wL,SHS[p.L[9]||p.L[2]]??5);wSuit(p,'paladin');p.pose=pose_}
+   hold(p,'paladin',i=>{put(p,'paladin',p.b.wR,i);put(p,'paladin',p.b.wL,SHS[p.L[9]||p.L[2]]??5)});p.on21=()=>ARM.pal?.g&&put(p,'paladin',p.b.wL,SHS[p.L[9]||p.L[2]]??5);wSuit(p,'paladin');stow21(p,[{w:p.b.wR,bone:'Hips',at:[-.285,-.40,-.05],y:[-.05,.97,-.20],x:[0,0,1],mid:0},{w:p.b.wL,bone:'Chest',at:[0,-.03,-.185],y:[0,1,.05],x:[-1,0,0],mid:0}]);p.pose=pose_}
   /* мисливець: лук, а на поясі ніж, сокира чи різак */
   {const p=hero_('hunter','Wanderer',1.36,W0,{bob:1.1,lean:15,wr:1.2}),r=p.r,b=p.b,q=gearMesh('quiver2',{br:1.25}),bw=wp('bow'),ar=gearMesh('arrow',{br:1.3}),kn=wp('arrow');p.fi=1;q.position.set(.05,.02,-.05);r.bones[r.id.Back].add(q);p.ms.push(q);
    p.b.wL=hang(p,bw,'GripL',wAxes([0,1,0],[1,0,0]),[0,1,0]);p.b.wR=hang(p,ar,'GripR',wAxes([0,1,0],[1,0,0]),[0,1,0]);p.b.wR.free=1;p.ar=ar;r.bones[r.id.Hips].add(kn);p.ms.push(kn);kn.position.set(.215,.02,-.02);kn.rotation.set(.35,PI/2,PI-.25,'YXZ');
    const KNS={14:5,15:7,16:6};hold(p,'hunter',i=>{put(p,'hunter',p.b.wL,i);put(p,'hunter',kn,KNS[p.L[4]||p.L[2]]??5)});p.on21=()=>ARM.hunter?.g&&put(p,'hunter',kn,KNS[p.L[4]||p.L[2]]??5);
-   p.pre=function(t,O,cb){const m=this.mt,n=this.mv,rel={shot:.095,pierce:.16,rain:.16}[n];this.ar.visible=n==='trap'||n==='roll'||n==='flip'||n==='die'||n==='cmd'?false:rel?m<rel||m>rel+.24:cb>.5};wSuit(p,'hunter');p.pose=pose_}
+   p.pre=function(t,O,cb){const m=this.mt,n=this.mv,rel={shot:.095,pierce:.16,rain:.16}[n];this.ar.visible=n==='trap'||n==='roll'||n==='flip'||n==='die'||n==='cmd'?false:rel?m<rel||m>rel+.24:cb>.5&&this.aw>.9};wSuit(p,'hunter');stow21(p,[{w:p.b.wL,bone:'Chest',at:[.02,.02,-.25],y:[.42,.90,-.06],x:[.90,-.42,0]}]);p.pose=pose_}
   /* маг: посох у руці, а книга, куля чи кристал пливуть поруч */
   {const p=hero_('mage','Wanderer',1.36,W0,{bob:.9,lean:12,wr:1.2}),b=p.b,id=p.r.id,st=wp('staff'),fo=wp('arrow'),q1=new T.Quaternion(),e1=new T.Euler(),v1=V();p.fi=1;p.b.wR=hang(p,st,'GripR',wAxes([0,1,0],[0,0,1]),[0,1,0]);fo.v21=1;p.g.add(fo);p.ms.push(fo);
    const FOS={8:6,9:8,10:7};hold(p,'mage',i=>{put(p,'mage',p.b.wR,i);put(p,'mage',fo,FOS[p.L[4]||p.L[2]]??6)});p.on21=()=>ARM.mage?.g&&put(p,'mage',fo,FOS[p.L[4]||p.L[2]]??6);
-   p.post=function(t,dt,snap){const k=snap?1:1-Math.exp(-dt*7);v1.set(.50,.10+.035*sin(t*1.9),.02).applyQuaternion(b.D[id.Hips]).add(b.X[id.Chest]);v1.y=b.X[id.Chest].y+.10+.035*sin(t*1.9);fo.position.lerp(v1,k);q1.setFromEuler(e1.set(.10*sin(t*1.3),.25+.35*sin(t*.7),.08*sin(t*1.1)));fo.quaternion.slerp(q1,k)};wSuit(p,'mage');p.pose=pose_}
+   p.post=function(t,dt,snap){const k=snap?1:1-Math.exp(-dt*7);const on=this.aw>.5;if(on){v1.set(.50,.10,.02).applyQuaternion(b.D[id.Hips]).add(b.X[id.Chest]);v1.y=b.X[id.Chest].y+.10+.035*sin(t*1.9);q1.setFromEuler(e1.set(.10*sin(t*1.3),.25+.35*sin(t*.7),.08*sin(t*1.1)))}else{v1.set(.255,-.10,.03).applyQuaternion(b.D[id.Hips]).add(b.X[id.Hips]);q1.setFromEuler(e1.set(.12,PI/2-.15,.10)).premultiply(b.D[id.Hips])}const kk=on?k:snap?1:1-Math.exp(-dt*22);fo.position.lerp(v1,kk);fo.quaternion.slerp(q1,kk);const z=on?.72:.52;fo.scale.setScalar(fo.scale.x+(z-fo.scale.x)*kk)};wSuit(p,'mage');stow21(p,[{w:p.b.wR,bone:'Chest',at:[.0,-.02,-.185],y:[-.44,.895,-.03],x:[.895,.44,0]}]);p.pose=pose_}
  }else{
  /* паладин */
  {const p=hero_('paladin','Paladin',1.30,{},{bob:.8,lean:11,tw:.8,wide:.10,wideR:.07}),r=p.r,hm=new T.Mesh(HG,M.actor);hm.castShadow=!phone;hm.frustumCulled=false;hm.scale.setScalar(.95);const sh=gearMesh('shield',{br:1.2}),sc=gearMesh('scab',{br:1.2}),sw=gearMesh('sword2',{br:1.2});sc.position.set(-.215,.233,.002);sw.position.set(-.252,.307,-.02);
@@ -2116,7 +2146,7 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
  if(WAOK&&AMOK){const p=hero_('dark','Wanderer',1.36,{lo:.90,br:1},{bob:.75,lean:12,tw:.8,wide:.10,wideR:.08,cad:.94,wr:1.5});p.fi=1;
   const sw=new T.Mesh(ownArm('dark',null),M.actor);sw.castShadow=!phone;sw.frustumCulled=false;p.b.wR=hang(p,sw,'GripR',wAxes([0,1,0],[1,0,0]),[0,1,0]);p.b.wR.two=V(0,-.20,0);
   p.dm15=0;p.post=function(t,dt){const on=cls==='dark'&&P.dmn>0&&this.g.parent===scene?1:0;this.dm15+=(on-this.dm15)*(1-Math.exp(-dt*7));if(on||this.gl15){const f=on?(.42+.16*sin(t*9))*this.dm15:0;U.uGl.value.forEach((v,i)=>i<5&&(on?v.set(f*(P.dmu?1.1:.8),f*.10,f*(P.dmu?.18:.55)):0));this.gl15=on;if(!on)glSet(S.eq)}};
-  wSuit(p,'dark');p.pose=pose_}
+  wSuit(p,'dark');stow21(p,[{w:p.b.wR,bone:'Chest',at:[-.215,.300,-.215],y:[.50,-.862,-.045],x:[.862,.50,0],mid:0}]);p.pose=pose_}
  else if(AMOK){const p=hero_('dark','Amethyst',1.40,{lo:.80,br:1.10},{bob:.75,lean:12,tw:.8,wide:.10,wideR:.08,cad:.94});
   const sw=new T.Mesh(ownArm('dark',null),M.actor);sw.castShadow=!phone;sw.frustumCulled=false;p.b.wR=hang(p,sw,'GripR',wAxes([0,1,0],[1,0,0]),[0,1,0]);p.b.wR.two=V(0,-.20,0);
   /* жодних приліплених деталей: демона на волі видно лише світінням самої моделі й полум’ям довкола */
@@ -2145,10 +2175,10 @@ const ownArm=(k,p,r=0)=>{const S_=k==='spear',G=rigGeo(S_?'amspear':'amsword'),q
  /* громовий списник: молоде лице під шарфом, біле волосся сторч, спис із блискавкою */
  /* громовий списник автора гри: синій каптур, плащ на плечі, спис із блакитним вогнем */
  if(WAOK){const p=hero_('spear','Wanderer',1.36,{lo:.90,br:1},{bob:1.25,lean:20,lift:1.1,cad:1.06,wr:1.5}),st=gearMesh('staff',{});st.visible=false;p.fi=1;p.b.wR=hang(p,st,'GripR',wAxes([0,1,0],[1,0,0]),[0,1,0]);p.b.wR.two=V(0,.40,0);
-  const set=i=>{const A=ARM.spear,m=st;if(!A?.g?.[i])return;m.geometry=A.g[i];m.scale.set(ASZ.spear[0],1,ASZ.spear[1]);if(!m.a21){m.a21=1;m.mm=wMats('aspear')}m.material=m.mm[p.lk||'hero']||m.mm.hero;m.visible=true};
+  const set=i=>{const A=ARM.spear,m=st;if(!A?.g?.[i])return;m.geometry=A.g[i];m.scale.set(ASZ.spear[0],ASZ.spear[2],ASZ.spear[1]);if(!m.a21){m.a21=1;m.mm=wMats('aspear')}m.material=m.mm[p.lk||'hero']||m.mm.hero;m.visible=true};
   p.arm21=it=>{p.it21=it||null;if(ARM.spear?.g)set(aIdx('spear',it));else aLoad('spear').then(A=>A&&set(aIdx('spear',p.it21)))};
   p.post=function(t,dt){const on=cls==='spear'&&P.stm>0&&this.g.parent===scene;if(on||this.gl15){const f=.30+.30*abs(sin(t*13)*sin(t*7.3));U.uGl.value.forEach((v,i)=>i<5&&on&&v.set(f*.25,f*.75,f*1.1));this.gl15=on;if(!on)glSet(S.eq)}};
-  wSuit(p,'spear');p.pose=pose_}
+  wSuit(p,'spear');stow21(p,[{w:p.b.wR,bone:'Chest',at:[.0,-.04,-.19],y:[-.44,.895,-.03],x:[.895,.44,0]}]);p.pose=pose_}
  else if(STOK){const p=hero_('spear','Strider',1.37,{lo:.86,br:1.06},{bob:1.25,lean:20,lift:1.1,cad:1.06});
   const st=new T.Mesh(ownArm('spear',null),M.actor);st.castShadow=!phone;st.frustumCulled=false;p.b.wR=hang(p,st,'GripR',wAxes([0,1,0],[1,0,0]),[0,1,0]);p.b.wR.two=V(0,.40,0);
   p.post=function(t,dt){const on=cls==='spear'&&P.stm>0&&this.g.parent===scene;if(on||this.gl15){const f=.30+.30*abs(sin(t*13)*sin(t*7.3));U.uGl.value.forEach((v,i)=>i<5&&on&&v.set(f*.25,f*.75,f*1.1));this.gl15=on;if(!on)glSet(S.eq)}};
