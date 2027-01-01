@@ -1,0 +1,12 @@
+/* Extend the journal and current objective, not the number of gameplay overlays. */
+#ql_:has(.jg-current) .tq:not(.on){display:none}
+#ql_ .tq.jg-current{min-height:44px;border-left-color:#ffd36b}
+#ql_ .tq.jg-current b{color:#ffe09c;font:700 13px/1.2 'Alegreya Sans',sans-serif}
+#ql_ .tq.jg-current span{line-height:1.16}
+.jg-guide{background:#24413c;color:#fff8e8;border:1px solid #c1a87875;border-radius:10px;padding:0 12px;margin:0 0 9px;text-align:left}
+.jg-guide summary{cursor:pointer;color:#ffe0a1;min-height:42px;display:list-item;align-content:center;font-weight:700;padding:0 4px}
+.jg-body{padding:0 4px 10px}.jg-body p{font-size:16px;line-height:1.25;margin:0 0 8px}.jg-body p b{color:#ffe0a1}
+.jg-btn{padding:0 12px;min-height:42px;background:#31544c;color:#ffe6a8;border-radius:10px;font:700 16px 'Alegreya Sans',sans-serif}
+#hn.on{pointer-events:none}#hn.on::before{pointer-events:auto;cursor:pointer;content:'×';float:right;font:700 17px/1 sans-serif;margin:0 -4px 0 9px}
+
+.tq .jg-cue{display:block;color:#ffe3a6;font:600 13px/1.12 'Alegreya Sans',sans-serif;margin:3px 0 1px}.fight .tq .jg-cue,.combat14 .tq .jg-cue{display:none}
