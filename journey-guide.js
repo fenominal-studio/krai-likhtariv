@@ -72,7 +72,12 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
  const litWatch=new MutationObserver(()=>{if(!lit.classList.contains('on'))moreRewards=false;else rewardTabs()});litWatch.observe(lit,{attributes:true,attributeFilter:['class']});
  signal.addEventListener('abort',()=>{rewardWatch.disconnect();litWatch.disconnect()},{once:true});
  // Real quest interaction is highlighted only while it is available.
- const focus=(id)=>{for(const k of ['act','fc','by'])$(k)?.classList.toggle('jg-focus',k===id)};
+ // Highlight the actual control, not a static picture of it. Never capture taps.
+ let focused=null;
+ const focus=(id)=>{const e=id?document.querySelector(id.startsWith('#')?id:'#'+id):null;if(focused&&focused!==e)focused.classList.remove('jg-focus');focused=e;if(e)e.classList.add('jg-focus')};
+ const progress=(card,n,total,label)=>{
+  if(!total)return;const wrap=el('div','jg-progress'),fill=el('div','jg-progress-track'),bar=el('i','');bar.style.width=Math.max(0,Math.min(100,n/total*100))+'%';fill.append(bar);wrap.append(fill,el('small','',label||n+' / '+total));wrap.setAttribute('aria-label',(label||n+' з '+total));card.append(wrap);
+ };
  signal.addEventListener('abort',()=>focus(''),{once:true});
  // Existing one-shot hints retain their saved completion; no second tutorial wheel.
  for(const h of HNS){if(h.k==='bag')h.t='Нова річ: портрет → предмет → «Надягти». ▲/▼ показують зміну сили.';if(h.k==='tal')h.t='Є очко: меню → «Таланти» → обери вузол → «Вивчити».'}
@@ -88,7 +93,7 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
    const cue=(s)=>{if(s)card.append(el('small','jg-cue',s))};
    card.classList.toggle('jg-current',!!first);
    app.classList.toggle('jg-intro',!!first);app.classList.toggle('jg-precombat',!!first&&q.s<2);const head=card.querySelector('b');
-   if(first&&head)head.textContent='Вступ · '+(q.s+1)+'/'+Q.c1.s.length;
+   if(first&&head)head.textContent='Вступ · крок '+(q.s+1)+'/'+Q.c1.s.length;
    else if(head)head.textContent=(Q[id]?.main?'Історія · ':'Завдання · ')+Q[id].n;
    const action=$('al').textContent,available=$('act').classList.contains('on');
    let focusId='';
@@ -97,8 +102,13 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
     const m=a==='Поговорити: Мелла'&&available?(touch?'Натисни кнопку «Поговорити: Мелла».':'Натисни E, щоб поговорити.'):(near?(touch?'Торкнися Мелли, потім кнопки розмови.':'Клацни Меллу, потім E.'):(touch?'Ліворуч веди пальцем до жовтої мітки.':'Іди за жовтою міткою (WASD).'));
     const lamp=a==='Оглянути ліхтар'&&available?(touch?'Натисни «Оглянути ліхтар».':'Натисни E, щоб оглянути ліхтар.'):(touch?'Підійди за міткою — з’явиться дія.':'WASD до мітки, потім E.');
     const sparks=touch?'Атакуй великою кнопкою, потім підійди до іскри.':'Атака: 1 або ЛКМ. Збери іскру після бою.';
-    cue([m,lamp,sparks,'Повернися до ліхтаря. Ривок допоможе ухилитися.',m][q.s]);
+    const standardCue=[m,lamp,sparks,'Повернися до ліхтаря. Ривок допоможе ухилитися.',m][q.s];
+    progress(card,q.s,Q.c1.s.length,q.s+' із '+Q.c1.s.length+' виконано');
     if(available&&((q.s===0||q.s===4)&&a==='Поговорити: Мелла'||q.s===1&&a==='Оглянути ліхтар'||q.s===2&&/іскр/i.test(a)))focusId='act';
+    else if(q.s>=2&&q.s<=3&&P.cb>0)focusId='#skills .sk:first-child';
+    else if(q.s===2&&available&&/іскр/i.test(a))focusId='act';
+    else if($('ba').getAttribute('aria-pressed')!=='true')focusId='ba';
+    cue(focusId==='ba'?(touch?'Натисни підсвічене «Авто» або веди пальцем до мітки.':'Натисни «Авто» або йди до мітки (WASD).'):focusId==='#skills .sk:first-child'?(touch?'Натисни підсвічену кнопку атаки.':'Атакуй клавішею 1 або ЛКМ.'):focusId==='act'&&q.s===2?'Збери іскру кнопкою дії.':!focusId&&$('ba').getAttribute('aria-pressed')==='true'?'Авто веде до поточної цілі.':standardCue);
    }
    if(!skip&&WLD===0&&!first&&id==='c2'){
     if(q.s===1){cue(available&&action==='Забрати сніп'?'Натисни «Забрати сніп».': 'Збирання: підійди до мітки, з’явиться кнопка дії.');if(available&&action==='Забрати сніп')focusId='act'}
@@ -110,13 +120,16 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
     if(head)head.textContent='Підземелля · '+inTrip.name;
     const complete=WL.story.ready?.(),sub=card.querySelector('span:not(.ic)');
     if(sub)sub.textContent=complete?'Основні цілі виконано':inTrip.replay?'Повтори бій з босом':(target?.t&&Q[id]?.main&&WLD===inTrip.from?target.t:'Переглянь цілі походу');
-    if(complete){card.querySelector('i:not(.ic)')?.remove();cue('Переглянь результат, скарби й повернення до історії.')}
+    const route=WL.story.progress?.();
+    if(route){if(sub)sub.textContent=route.text;progress(card,route.n,route.total,route.n+' / '+route.total+' цілі');}
+    if(complete){card.querySelector('i:not(.ic)')?.remove();cue('Переглянь результат, здобич та наступний крок.')}
     card.append(el('small','jg-action',complete?'Результат походу ›':'Цілі підземелля ›'));
     card.onclick=()=>$('by').click();card.title='Переглянути цілі та результат підземелля';
-    focus(complete?'by':'');return;
+    focus(complete?'by':available&&(/важел|спогад|сторінк|скарб|ґрат|рук|пам.ят/i.test(action))?'act':P.cb>0?'#skills .sk:first-child':'');return;
    }
    const dungeon=WL.story?.stepFor(id)&&!WL.story.returnable();
-   if(dungeon&&!skip){cue('Увійди просто з цього меню — йти до входу не треба.');focusId='by'}
+   if(dungeon){cue('Натисни підсвічені «Підземелля» → «Увійти».');focusId='by'}
+   else if(!skip&&!first&&Q[id]?.main&&available&&target?.npc&&action.startsWith('Поговорити'))focusId='act';
    card.append(el('small','jg-action',dungeon?'Відкрити підземелля ›':'Завдання / маршрут ›'));
    card.title=dungeon?'Відкрити потрібне сюжетне підземелля':'Відкрити завдання та маршрут';
    // One contextual follow-up; the real inventory/skill screen does the work.
@@ -128,7 +141,7 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
     if(!lesson){lesson=button('',()=>{});lesson.id='jg-lesson';lesson.className='jg-lesson';$('ql_').append(lesson)}
     lesson.textContent=gift?'Нагорода Мелли · приміряти':learn?'Новий рівень · відкрити таланти':'Досягнення · забрати нагороду';
     lesson.onclick=()=>{if(gift){$('fc').click();const i=$('eqb').querySelector('[data-i="'+gift.i+'"]');if(i)i.click()}else if(learn)$('bv').click();else $('blt').click()};
-    if(gift)focusId='fc';
+    if(gift)focusId='fc';else focusId=$('menu').classList.contains('open')?(learn?'bv':'blt'):'bm';
    }else lesson?.remove();
    focus(focusId);
  };

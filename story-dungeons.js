@@ -61,7 +61,7 @@ if(!document.getElementById('story-d-ux-v2')){const style=document.createElement
 `;document.head.append(style)}
 // Story entry points reuse the campaign's real encounter, boss flags and quest rewards.
 // No quest indices change: existing saves need no renumbering or retroactive clear.
-window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAuto,ico,toast,healUI,travelReady,atRegion,queueSave,echoSpawn,echoDrop,chestStatus=()=>null,autoActive=()=>false,resumeAuto=()=>{},afterTravel=f=>f()})=>{
+window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAuto,ico,toast,healUI,travelReady,atRegion,queueSave,echoSpawn,echoDrop,chestStatus=()=>null,materialName=k=>k,pendingLoot=()=>false,autoActive=()=>false,resumeAuto=()=>{},afterTravel=f=>f()})=>{
  const lands=['Край Ліхтарів','Південні землі','Підгір’я','Північ','Острови'];
  const names=['Мідногір','Грибна Безодня','Тиха Крига','Царство Сну'];
  const bosses=['Каменожер','Серце Ліани','Білий Сторож','Перший Цар'];
@@ -96,6 +96,27 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
  const tripReward=t=>t.from===1&&WLD===2?{xp:southRewards[t.gate]?.[0],c:southRewards[t.gate]?.[1],gift:southGifts[t.gate],next:southNext[t.gate],chapter:southChapters[t.gate]}:qReward(row.find(r=>r.name===t.name));
  const alreadyGranted=t=>t.from===WLD&&!!state(row.find(r=>r.name===t.name)||{})?.d;
  const ready=()=>{const t=returnable()&&S.storyDungeonTrip;return !!(t&&result(t))};
+ // The ledger records actual rewards from the native gain/loot path. It is carried
+ // by the existing trip save across world travel; no reward is granted here.
+ const newStats=()=>({sec:0,kills:0,xp:0,coinStart:Number(S.coin)||0,materials:{},items:{},completeAt:0});
+ const ledger=t=>t.stats||(t.stats=newStats());
+ const note=(kind,key,n=1)=>{
+   const t=returnable()&&S.storyDungeonTrip;if(!t)return;
+   const m=ledger(t);
+   if(kind==='kill')m.kills=(m.kills||0)+1;
+   else if(kind==='xp')m.xp=(m.xp||0)+Math.max(0,Number(key)||0);
+   else if(kind==='material')m.materials[key]=(m.materials[key]||0)+Math.max(0,Number(n)||0);
+   else if(kind==='item'&&key)m.items[key]=(m.items[key]||0)+1;
+ };
+ const progress=()=>{
+   const t=returnable()&&S.storyDungeonTrip;if(!t)return null;const won=!!result(t);
+   if(won){const total=!t.replay&&WLD===0?3:!t.replay&&WLD===3?4:!t.replay&&WLD===4?5:1;return {n:total,total,text:'✓ Основні цілі виконано'}}
+   if(t.replay)return {n:0,total:1,text:'Повтори бій: '+t.boss};
+   if(WLD===0){const n=CAVE.levers.filter(o=>o.on).length;return {n,total:3,text:n<2?'Підніми ґрати: важелі '+n+'/2':'Здолай '+t.boss}}
+   if(WLD===3){const n=CAVE.gates[0]?.open?3:[0,1,2].filter(i=>flag['m'+i]).length;return {n,total:4,text:n<3?'Вислухай три спогади криги · '+n+'/3':'Здолай '+t.boss}}
+   if(WLD===4){const cleared=pageStage()||!!S.wb?.[6],n=cleared?1+pageCount():0;return {n,total:5,text:cleared?'Сторінки журналу '+pageCount()+'/4':'Прожени '+t.boss}}
+   return {n:0,total:1,text:'Здолай '+t.boss}
+ };
  const lootStatus=()=>{const c=chestStatus();return c&&Number.isFinite(c.left)&&Number.isFinite(c.total)&&c.total>0?{left:Math.max(0,Math.min(c.total,c.left)),total:c.total}:null};
  const statusHud=()=>{
   const b=$('by');if(!b)return;let badge=b.querySelector('.sd-hud-label');
@@ -112,7 +133,7 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
  const go=r=>{
   if(localTransition||!unlocked(r)||!travelReady()||returnable())return;
   const to=WLD===1?2:WLD,wasAuto=autoActive();
-  S.storyDungeonTrip={from:WLD,to,gate:r.gate,x:P.x,z:P.z,replay:isCleared(r),won:false,name:r.name,boss:r.boss};
+  S.storyDungeonTrip={from:WLD,to,gate:r.gate,x:P.x,z:P.z,replay:isCleared(r),won:false,name:r.name,boss:r.boss,stats:newStats()};
   dlg('wel',0);save();statusHud();
   // Native voyage already carries the auto toggle across a realm; local warp briefly
   // pauses navigation to prevent it from pursuing the previous outdoor target.
@@ -120,7 +141,7 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
   localTransition=true;setAuto(false);const pt=(WLD===0||WLD===3)?CAVE.start:WLD===2?PLACE.dun[r.gate]:PLACE.gal;
   warp(pt[0],pt[1]+(WLD===2?1.6:WLD===4?3.5:0));if(wasAuto)resumeAuto();settleTravel();toast(r.name,'well')
  };
- const finish=()=>{const t=S.storyDungeonTrip;if(localTransition||!returnable()||!travelReady())return;const wasAuto=autoActive();if(t.from===WLD)localTransition=true;dlg('wel',0);if(t.replay)echoDrop();S.storyDungeonTrip=null;statusHud();
+ const finish=(next=true)=>{const t=S.storyDungeonTrip;if(localTransition||!returnable()||!travelReady())return;const wasAuto=next&&autoActive();if(!next)setAuto(false);if(t.from===WLD)localTransition=true;dlg('wel',0);if(t.replay)echoDrop();S.storyDungeonTrip=null;statusHud();
   if(t.from===WLD){setAuto(false);warp(t.x,t.z);queueSave();if(wasAuto)resumeAuto();settleTravel()}else{S.storyDungeonLanding={w:t.from,x:t.x,z:t.z};save();voyage(t.from)}
  };
  const button=(w,label,click,disabled=false,klass='big')=>{const b=document.createElement('button');b.type='button';b.className=klass;b.textContent=label;b.disabled=disabled;b.onclick=click;w.append(b);return b};
@@ -142,29 +163,50 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
   else if(done)el(b,'p','Отримай після повернення: '+(reward?.next||'Продовжуй сюжет.')+'.');
   else el(b,'p','Отримаєш після здачі розділу.');
  };
- let selection=-1;const render=(tabs,tabHandler)=>{
+ const fmt=n=>Math.max(0,Number(n)||0).toLocaleString('uk-UA',{maximumFractionDigits:0});
+ const earned=(h,t)=>{
+   const m=ledger(t),sec=Math.floor(m.sec||0),clock=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+   el(h,'b','Статистика походу','sd-summary-h');const stats=el(h,'div','','sd-completion');
+   for(const [v,k] of [[clock,'Час походу'],[fmt(m.kills),'Здолано ворогів'],[fmt(m.xp),'Досвід отримано']]){const b=el(stats,'div','','sd-stat');el(b,'b',v);el(b,'small',k)}
+   el(h,'b','Здобуто під час походу','sd-summary-h');const loot=el(h,'div','','sd-collected');
+   const money=(Number(S.coin)||0)-(Number(m.coinStart)||0);if(money>0)el(loot,'span','Мідяки +'+fmt(money),'sd-drop');
+   for(const [k,n] of Object.entries(m.materials||{}))if(n)el(loot,'span',(materialName(k)||k)+' ×'+fmt(n),'sd-drop');
+   for(const [k,n] of Object.entries(m.items||{}))if(n)el(loot,'span',k+' ×'+fmt(n),'sd-drop');
+   if(!loot.childElementCount)el(loot,'span','Зібраної здобичі поки немає.','sd-drop');
+   if(pendingLoot())el(h,'p','На землі ще є здобич. Можеш забрати її та знову переглянути результат.','sd-loot');
+ };
+ let selection=-1,shownTrip=null,lastClock=0,winWait=0;
+ const render=(tabs,tabHandler)=>{
   statusHud();const box=$('wl_'),foot=$('wlb_');foot.innerHTML='';box.innerHTML=returnable()?'':tabs;
   box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tabHandler(b.dataset.t));
   const t=returnable()&&S.storyDungeonTrip;
   if(t){
    const won=!!result(t),c=lootStatus(),h=el(box,'section','','story-d-entry sd-card sd-trip'),head=el(h,'header','','sd-heading');
-   el(head,'span',won?'✓ ПРОЙДЕНО':'ПОХІД ТРИВАЄ',won?'sd-badge sd-ok':'sd-badge sd-active');el(head,'h3',t.name);
+   el(head,'span',won?'✓ ПЕРЕМОГА':'ПОХІД ТРИВАЄ',won?'sd-badge sd-ok':'sd-badge sd-active');el(head,'h3',t.name);
+   $('wel').querySelector('h2').textContent=won?'Результат підземелля':'Підземелля';
+   if(won){h.classList.add('sd-trip-result');shownTrip=t;earned(h,t)}
    el(h,'p',won?(c?.left?'Цілі виконано. Повернися до історії або залишся й забери скарби.':'Основні цілі виконано. Можеш повернутися до історії або ще залишитися тут.'):'Похід завершиться після виконання всіх цілей. Уже зібране збережеться.','sd-lead');
    const row=el(h,'div','','sd-details');bossGoals(row,t,won);rewardBlock(row,tripReward(t),won,alreadyGranted(t),t.replay);
    if(c){const note=el(h,'p','',c.left?'sd-loot':'sd-loot sd-loot-ok');note.textContent=c.left?'Скарбниці: '+(c.total-c.left)+'/'+c.total+(won?' · Ще є скарби. Можна зібрати до повернення.':' · Відкриються після перемоги.'):'✓ Скарбниці: '+c.total+'/'+c.total+' · Усі зібрано.'+(S.chestBoonPending>0?' Дар очікує вибору, навіть після повернення.':'')}
    if(!won)el(h,'small','Авторежим, якщо увімкнений, допомагає виконати цілі.','sd-note');
-   button(foot,won?'Повернутися до історії':'Вийти без завершення',finish,false,won?'big sd-primary':'big sd-secondary').dataset.storyReturn='';
-   button(foot,won?'Залишитися тут':'Продовжити похід',()=>dlg('wel',0),false,won?'big sd-secondary':'big sd-primary');
+   if(won){
+    const action=button(foot,'Далі за сюжетом',()=>finish(true),false,'big sd-primary sd-next-action');action.dataset.storyReturn='';
+    button(foot,'Покинути',()=>finish(false),false,'big sd-secondary').dataset.storyLeave='';
+    button(foot,c?.left||pendingLoot()?'Забрати здобич':'Залишитися тут',()=>dlg('wel',0),false,'big sd-secondary').dataset.storyStay='';
+   }else{
+    button(foot,'Вийти без завершення',()=>finish(false),false,'big sd-secondary').dataset.storyReturn='';
+    button(foot,'Продовжити похід',()=>dlg('wel',0),false,'big sd-primary');
+   }
    dlg('wel',1);return
   }
-  if(selection<0||selection>=row.length){selection=row.findIndex(active);if(selection<0)selection=row.findIndex(pending);if(selection<0)selection=row.findIndex(r=>!isCleared(r));if(selection<0)selection=0}
+  $('wel').querySelector('h2').textContent='Підземелля';if(selection<0||selection>=row.length){selection=row.findIndex(active);if(selection<0)selection=row.findIndex(pending);if(selection<0)selection=row.findIndex(r=>!isCleared(r));if(selection<0)selection=0}
   const r=row[selection],done=isCleared(r),open=unlocked(r),q=Q[r.q],claimed=!!state(r)?.d,claimReady=pending(r);
   const h=el(box,'section','','story-d-entry sd-card');
   const overview=el(h,'div','','sd-overview');el(overview,'span',lands[WLD]+' · '+row.filter(isCleared).length+'/'+row.length+' пройдено');el(overview,'small','Без витрат енергії');
   if(row.length>1){
    const rows=el(h,'div','','story-d-list sd-choice-list');
    row.forEach((a,i)=>{const b=button(rows,'',()=>{selection=i;render(tabs,tabHandler)},false,'story-d-choice sd-choice');
-    el(b,'b',a.name);el(b,'small',isCleared(a)?state(a)?.d?'✓ Пройдено':pending(a)?'✓ Здати розділ':'✓ Бос переможений':active(a)?'◆ За сюжетом':'Закрито');b.setAttribute('aria-pressed',String(i===selection));b.dataset.sdChoice=isCleared(a)?'done':active(a)?'active':'locked'})
+    el(b,'b',a.name);el(b,'small',isCleared(a)?state(a)?.d?'✓ Пройдено':pending(a)?'✓ Здати розділ':'✓ Бос переможений':active(a)?'◆ За сюжетом':'Закрито');b.setAttribute('aria-pressed',String(i===selection));b.dataset.sdChoice=isCleared(a)?'done':active(a)?'active':'locked';if(active(a)&&i!==selection)b.classList.add('sd-next-action')})
   }
   const head=el(h,'header','','sd-heading');
   el(head,'span',done?claimed?'✓ ПРОЙДЕНО':claimReady?'✓ ЦІЛЬ ВИКОНАНО':'✓ БОС ПЕРЕМОЖЕНИЙ':active(r)?'◆ СЮЖЕТНЕ ЗАВДАННЯ':'ЗАКРИТО',done?'sd-badge sd-ok':active(r)?'sd-badge sd-active':'sd-badge sd-locked');
@@ -182,12 +224,25 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
   if(active(r))el(h,'p',(pageStage()?'Сторінки: '+pageCount()+'/4. Увійди й збери решту. ':'')+ 'Вхід звідси. Після перемоги — повернення до сюжету.','sd-note');
   else if(done)el(h,'p',claimed?'Повторюй бій вільно; сюжетну нагороду не дублюємо.':claimReady?'Бій завершено. Здай сюжетний розділ, щоб отримати нагороду. Можеш також повторити бій.':'Бос уже переможений. Нагороду за розділ отримаєш, коли дійдеш до нього за сюжетом.','sd-note');
   else el(h,'p',r.lore,'sd-note');
-  button(foot,done?'Повторити підземелля':open?'Увійти':'Поки недоступно',()=>go(r),!open,'big sd-primary').dataset.storyEnter='';
+  button(foot,done?'Повторити підземелля':open?'Увійти':'Поки недоступно',()=>go(r),!open,'big sd-primary'+(active(r)?' sd-next-action':'')).dataset.storyEnter='';
   button(foot,'Закрити',()=>dlg('wel',0),false,'big sd-secondary');dlg('wel',1)
  };
  const stepFor=id=>row.find(r=>r.q===id&&active(r)&&state(r).s>=r.step&&state(r).s<=r.last);
  for(const r of row)for(let i=r.step;i<=r.last;i++){const st=Q[r.q].s[i],txt=st.t,at=st.at;Object.defineProperty(st,'t',{get:()=>returnable()?txt:'Підземелля → '+r.name+': '+(WLD===0&&i===1?'увійди':WLD===4&&i===2?'збери сторінки журналу':r.boss)});st.at=()=>returnable()?at?.():null}
- const tick=()=>{const t=S.storyDungeonTrip;if(t?.replay&&!t.won&&t.to===WLD)echoSpawn(t);if(t&&t.to===WLD&&WLD===4&&!t.replay&&!result(t)&&t.notified)delete t.notified;if(t&&t.to===WLD&&result(t)&&!t.notified){t.notified=1;toast('Підземелля пройдено! Забери скарби й повернися до історії.','well');save()}statusHud()};
+ const tick=()=>{const t=S.storyDungeonTrip,now=performance.now(),dt=lastClock?Math.min(1.2,Math.max(0,(now-lastClock)/1000)):0;lastClock=now;
+   if(t&&t.to===WLD){
+    const m=ledger(t),won=!!result(t);if(!won){m.sec=(m.sec||0)+dt;winWait=0;shownTrip=null}
+    if(t.replay&&!t.won)echoSpawn(t);
+    if(WLD===4&&!t.replay&&!won&&t.notified)delete t.notified;
+    if(won&&!t.notified){t.notified=1;toast('Підземелля пройдено!','well');save()}
+    if(won&&shownTrip!==t){winWait+=dt;const c=lootStatus();const collecting=autoActive()&&(c?.left||pendingLoot());
+      // Wait for native drop/give, combat lock and modal rewards; never interrupt
+      // automatic loot immediately at the killing blow. Bounded wait allows escape.
+      if(winWait>=1.5&&travelReady()&&(!collecting||winWait>=12)&&!document.querySelector('.dlg.on')&&!$('talk').classList.contains('on')&&$('load').classList.contains('off')){shownTrip=t;render('',()=>{});save()}
+    }
+   }else{winWait=0;shownTrip=null}
+   statusHud()
+ };
  // A guest from the upper world is here for one actual boss, not the underground campaign.
  // Use the same authored target of the current boss step. No encounter or flag is manufactured.
  const mission=()=>{if(WLD!==2||!returnable())return null;const t=S.storyDungeonTrip,r=row.find(r=>r.gate===t.gate);
@@ -201,5 +256,5 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
   if(t&&t.from===WLD&&t.to===WLD&&(WLD===0||WLD===3)&&!atRegion()&&CAVE.start){healUI(CAVE.start[0],CAVE.start[1]);save()}
   statusHud();
  };
- return {render,tick,finish,echoWon,mission,fresh:()=>{selection=-1},stepFor,returnable,land,row,ready,suppressTravel};
+ return {render,tick,finish,echoWon,mission,fresh:()=>{selection=-1},stepFor,returnable,land,row,ready,progress,note,suppressTravel};
 };

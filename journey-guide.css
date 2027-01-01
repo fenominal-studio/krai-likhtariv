@@ -84,3 +84,25 @@
 }
 #litT button[hidden]{display:none!important}
 #litT .jg-more-rewards{background:#315349;color:#fff8e8;border:1px solid #e8d6ae44;min-height:44px;font-weight:700;padding:0 12px}
+
+/* Actual actionable controls glow; no overlay intercepts touch or covers the HUD. */
+#app .jg-focus,#wel .sd-next-action{outline:3px solid #ffeb91!important;outline-offset:3px!important;box-shadow:0 0 0 2px #694b28,0 0 16px 5px #ffc85dbb!important;animation:jg-pulse 1.15s ease-in-out infinite}
+@keyframes jg-pulse{50%{outline-color:#fff9cf;box-shadow:0 0 0 2px #9e773a,0 0 22px 8px #fff0a6a8}}
+@media(prefers-reduced-motion:reduce){#app .jg-focus,#wel .sd-next-action{animation:none}}
+#app:has(.dlg.on) #hud .jg-focus,#app:has(.dlg.on) #menu .jg-focus,#app:has(.dlg.on) #tr .jg-focus{animation:none;outline:0!important;box-shadow:none!important}
+#app #by[data-sd-state="available"],#app #by[data-sd-state="won"]{color:#fff4d4;border:1px solid #f7d37d}
+#ql_ .jg-progress{display:grid;grid-template-columns:minmax(35px,1fr) auto;align-items:center;gap:6px;margin:5px 0 1px}
+#ql_ .jg-progress-track{height:5px;border-radius:4px;background:#ffffff25;overflow:hidden}
+#ql_ .jg-progress-track i{display:block;position:static!important;height:5px;border-radius:4px;background:linear-gradient(90deg,#cf9850,#ffe092);margin:0}
+#ql_ .jg-progress small{font:700 11px/1.05 'Alegreya Sans',sans-serif;color:#f6dca5;white-space:nowrap}
+#ql_ .tq.on:has(.jg-progress){padding-bottom:6px}
+#wel .sd-completion{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#wel .sd-stat{border:1px solid #b8b99545;background:#1d3b34;border-radius:8px;padding:7px;text-align:center}
+#wel .sd-stat b{display:block;color:#ffe29b;font-size:20px;line-height:1.1}
+#wel .sd-stat small{display:block;color:#d4e0cc;font-size:12px}
+#wel .sd-collected{display:flex;flex-wrap:wrap;gap:5px}
+#wel .sd-drop{background:#244d40;border:1px solid #b9d89b55;border-radius:6px;padding:5px 8px;font:600 14px/1.1 'Alegreya Sans',sans-serif;color:#ecf3cf}
+#wel .sd-trip-result .sd-summary-h{color:#ffe0a0;font:700 15px/1.1 'Alegreya Sans',sans-serif}
+#wel .sd-trip-result .sd-next-action{outline-offset:1px!important}
+#wel .sd-choice.sd-next-action{outline-offset:1px!important}
+@media(max-height:520px){#wel .sd-stat{padding:5px}#wel .sd-stat b{font-size:18px}#wel .sd-trip-result .sd-completion{gap:4px}#wel:has(.sd-trip-result) #wlb_{gap:7px;flex-wrap:wrap}#wel:has(.sd-trip-result) #wlb_ button{font-size:15px;min-width:115px;padding:7px 10px}}
