@@ -4018,7 +4018,7 @@ function fight(foes,free){// free: рухає гравець, бот лише б
  const ml=cls==='warrior'||cls==='paladin'||!!C15[cls],hp=P.hp/P.mh;
  // ціль: добивати слабких, спершу стрільців; без метань між ворогами
  if(!alive(tgt)||tgt.D.neu||dist(tgt,P)>12||(aT<0&&!P.pick)){let b=null,bs=1e9;for(const e of foes){const d=dist(e,P),s=d*(ml?1:.55)+(e.hp/e.mx)*2.2-(e.D.shot?1.6:0)-(e===tgt?2:0)-(e.st==='wind'?.6:0)+(e.st==='idle'?3:0)+(e.gd?8:0)+(e.hid?9:0)-(!e.boss&&ROL[e.k]?.heal?2.6:0);if(s<bs){bs=s;b=e}}tgt=b;sel=null}
- if(alive(tgt)&&tgt.ign>time)tgt=null;const f=alive(tgt)?tgt:foes[0];if(!f)return[0,0];if(aF.e!==f||f.hp<aF.hp||P.hp<aF.p){aF.e=f;aF.hp=f.hp;aF.p=P.hp;aF.t=time}else{aF.p=P.hp;if(time-aF.t>7){f.ign=time+9;tgt=null;aF.e=null}}const d=dist(f,P),near=foes.filter(e=>dist(e,P)<3.6+e.r).length,grp=foes.filter(e=>hypot(e.x-f.x,e.z-f.z)<3).length,big=f.boss||f.hp>P.dm*7;
+ if(alive(tgt)&&tgt.ign>time)tgt=null;const f=alive(tgt)?tgt:foes[0];if(!f)return[0,0];if(aF.e!==f||f.hp<aF.hp||P.hp<aF.p){aF.e=f;aF.hp=f.hp;aF.p=P.hp;aF.t=time}else{aF.p=P.hp;if(time-aF.t>7){f.ign=time+9;tgt=null;aF.e=null}}if(!f.boss){if(time-(f.aL??-9)>2||f.hp<f.aH){f.aH=f.hp;f.aT=time}f.aL=time;if(time-f.aT>18){f.ign=time+20;f.aT=time;tgt=null}}const d=dist(f,P),near=foes.filter(e=>dist(e,P)<3.6+e.r).length,grp=foes.filter(e=>hypot(e.x-f.x,e.z-f.z)<3).length,big=f.boss||f.hp>P.dm*7;
  if((cls==='spear'?d<9.5&&!P.up15:cls==='dark'?d<3.7+f.r:ml?d<3.4+f.r:d<10))SK[0].q=.2;
  const Z=danger(),hot=Z.find(z=>hypot(z[0]-P.x,z[1]-P.z)<z[2]);
  if((aT-=1/60)<0){aT=.22;const o=[];
@@ -4033,13 +4033,13 @@ function fight(foes,free){// free: рухає гравець, бот лише б
  if((aMvT-=1/60)>0&&!hot)return aMv;aMvT=.12;const want=ml?(cls==='spear'?(hp<.4?5.5:2.3):cls==='dark'?1.8:1.35)+f.r*.6:hp<.35?8.2:6.4,flee=hp<.22&&S.pot<=0&&!f.boss;let bs=-1e9,bm=[0,0];
  for(let i=0;i<17;i++){const a=i/16*PI*2,k=i<16?1:0,x=P.x+sin(a)*1.7*k,z=P.z+cos(a)*1.7*k;let s=0;if(k&&!okAt(x,z,.34))continue;if(k&&!okAt(P.x+sin(a)*.8,P.z+cos(a)*.8,.34))continue;const q=hypot(f.x-x,f.z-z);s-=abs(q-want)*(ml?1.5:q<want?1.1:.8);if(flee)s+=q*3;if(ml&&!f.boss&&ROL[f.k]?.guard&&!(f.open>time)&&f.stun<=0&&k)s-=1.5*max(0,((x-f.x)*sin(f.a)+(z-f.z)*cos(f.a))/(q||1)-.2);for(const w of Z){const u=hypot(w[0]-x,w[1]-z);if(u<w[2])s-=(w[2]-u)*9+4}for(const e of foes)if(e!==f||!ml){const u=hypot(e.x-x,e.z-z);if(u<(ml?1.2:4.4))s-=((ml?1.2:4.4)-u)*(ml?.7:1.3)}if(!ml&&k&&!okAt(x+sin(a)*1.8,z+cos(a)*1.8,.34))s-=1.6;if(!k)s+=.35;if(k)s+=(aMv[0]*sin(a)+aMv[1]*cos(a))*.35;if(WL.on&&WL.hold&&!WL.open){const u=hypot(x-WL.hold[0],z-WL.hold[1])-WL.hold[2]*.75;if(u>0)s-=u*2.4}if(s>bs){bs=s;bm=k?[sin(a),cos(a)]:[0,0]}}
  // ціль за перешкодою: йти до неї шляхом
- if(d>(ml?1.7+f.r:4)&&!los(f.x,f.z,.24)){const n=path(f.x,f.z,1/60);if(n)bm=n}
+ if(d>(ml?1.7+f.r:4)&&!los(f.x,f.z,.24)){const n=path(f.x,f.z,1/60);if(n)bm=n;if(ml&&!f.boss&&aLeft()>=65535){f.ign=time+20;tgt=null}}
  return aMv=bm}
 let pKey='',pF=null,pI=[];
 function path(gx,gz,dt,stop){const key=(gx|0)+','+(gz|0);if(!pF||pKey!==key||!NG){pKey=key;pF=afield=field(gx,gz);pI=atop(gx,gz);aNav.t=0}afield=pF;
  const dg=hypot(gx-P.x,gz-P.z),G=navG(),a=Math.round(P.x-NX),b=Math.round(P.z-NZ);
  // стоїмо на місці понад півтори секунди — перестрибуємо перешкоду вперед по маршруту
- if(hypot(P.x-uS.x,P.z-uS.z)>.9||dg<1){uS.x=P.x;uS.z=P.z;uS.t=0}else if((uS.t+=dt)>1.6){uS.t=0;let c=null,bd=1e9;for(let v=-5;v<6;v++)for(let u=-5;u<6;u++){const q=(b+v)*NW+a+u,d=hypot(u,v);if(d<1||d>5||a+u<0||a+u>=NW||b+v<0||b+v>=NH||!G[q]||afield[q]===65535||(!pMounted17()&&(!pValid17(a+u+NX,b+v+NZ)||pArea17(a+u+NX,b+v+NZ)!==pArea17(P.x,P.z))))continue;const w=afield[q]+d*1.6+(G[q]>1?0:1.5);if(w<bd){bd=w;c=[a+u+NX,b+v+NZ]}}if(c){for(let k=0;k<8;k++)puff(P.x,ground(P.x,P.z)+.4,P.z,R(-1,1),R(.4,1.4),R(-1,1),.2,.4,'#f1ead2');P.x=c[0];P.z=c[1];P.hop=.22;aNav.t=0;aStuck=0}}
+ if(hypot(P.x-uS.x,P.z-uS.z)>.9||dg<1){uS.x=P.x;uS.z=P.z;uS.t=0}else if((uS.t+=dt)>1.6){uS.t=0;let c=null,bd=1e9;const H_=aHop(a,b,afield);for(let v=-5;v<6;v++)for(let u=-5;u<6;u++){const q=(b+v)*NW+a+u,d=hypot(u,v);if(d<1||d>5||a+u<0||a+u>=NW||b+v<0||b+v>=NH||!G[q]||!H_.has(q)||(!pMounted17()&&(!pValid17(a+u+NX,b+v+NZ)||pArea17(a+u+NX,b+v+NZ)!==pArea17(P.x,P.z))))continue;const w=afield[q]+d*1.6+(G[q]>1?0:1.5);if(w<bd){bd=w;c=[a+u+NX,b+v+NZ]}}if(c){for(let k=0;k<8;k++)puff(P.x,ground(P.x,P.z)+.4,P.z,R(-1,1),R(.4,1.4),R(-1,1),.2,.4,'#f1ead2');P.x=c[0];P.z=c[1];P.hop=.22;aNav.t=0;aStuck=0}}
  if((aNav.t-=dt)<0||hypot(aNav.x-P.x,aNav.z-P.z)<.4){aNav.t=.12;let k=-1,bd=1e9;
   if(dg<7&&clear_(P.x,P.z,gx,gz,.3,pI)){aNav.x=gx;aNav.z=gz}else{
   for(let u=-3;u<4;u++)for(let v=-3;v<4;v++){const q=(b+v)*NW+a+u;if(!G[q]||afield[q]===65535)continue;const x=NX+a+u,z=NZ+b+v,d=hypot(x-P.x,z-P.z)*1.3+afield[q]+(los(x,z,.31)?0:los(x,z,.2)?4:12);if(d<bd){bd=d;k=q}}
@@ -4051,6 +4051,28 @@ function duty(){if(WL.on)return WL.duty();if(A_.mode==='well'){const w=WL.auto()
  const id=track(),g=goal();if(!id||!g)return null;const s=Q[id].s[S.q[id].s];if(s.np){const q=s.np();return st_(q)?null:{g,npc:Q[q].g,t:'іду до: '+FOLK[Q[q].g].n}}return{g,id,npc:s.npc||s.go,t:s.npc?'іду до: '+FOLK[s.npc].n:s.t[0].toLowerCase()+s.t.slice(1)}}
 const lootNear=()=>{let b=null,bd=9.5;const add=(x,z,r,kind,ref)=>{const d=hypot(x-P.x,z-P.z);if(d<bd&&d>.2&&los(P.x+(x-P.x)*max(0,1-r/d),P.z+(z-P.z)*max(0,1-r/d))){bd=d;b=[x,z,r,kind,ref]}};for(const n of['herb','ore','note'])for(const p of NODES[n].L)if(p.t<=0&&abs(p.x-P.x)<10&&abs(p.z-P.z)<10)add(p.x,p.z,1.5,'node',p);for(const c of chests)if(!c.open&&!SPAWN.some(s=>s.c===c.c&&s.e&&!s.e.dead)&&!SPAWN.some(s=>s.c===c.c&&!s.e&&s.t<=0))add(c.x,c.z,1.3,'chest',c);for(const o of orbs)if(o.t>.6&&!o.c&&P.hp<P.mh*.8)add(o.x,o.z,.3,'orb');return b};
 let aLoot=null,aLootT=0,aBad=[];
+/* ---- авторежим не застрягає ---- */
+// клітинки біля героя, куди справді є хід по полю: лише туди можна перестрибнути
+const aHop=(a,b,F)=>{const s=new Set,q=[];for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const k=(b+v)*NW+a+u;if(F[k]<65535){s.add(k);q.push(k)}}for(let h=0;h<q.length;h++)for(const m of[q[h]+1,q[h]-1,q[h]+NW,q[h]-NW])if(!s.has(m)&&F[m]<65535&&abs(m%NW-a)<6&&abs((m/NW|0)-b)<6){s.add(m);q.push(m)}return s};
+// довжина шляху по полю з того місця, де стоїть герой (65535: шляху немає)
+const aLeft=()=>{const F=afield;if(!F)return 65535;const a=Math.round(P.x-NX),b=Math.round(P.z-NZ);let v=65535;for(let r=1;r<4&&v>=65535;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const q=F[(b+j)*NW+a+i];if(q<v)v=q}return v};
+const aW={k:'',m:new Map,d:1e9,t:0,n:0,back:0,bx:0,bz:0,alt:null,at:0};
+// вільне місце на відстані r0..r1 від точки, у тому ж просторі (земля чи печера)
+const aSpot=(x,z,r0,r1)=>{for(let i=0;i<40;i++){const a=R(6.3),r=R(r0,r1),X=x+cos(a)*r,Z=z+sin(a)*r;if(pArea17(X,Z)===pArea17(P.x,P.z)&&okAt(X,Z,.6))return[X,Z]}return null};
+// хід до мети з наглядом: 10 с без поступу, і пробуємо інакше
+function aGo(D,g,dt){const W=aW,k=D.t+'|'+(g[0]/6|0)+','+(g[1]/6|0)+(P.x<CX0);if(W.k!==k){W.k=k;W.m.clear();W.d=1e9;W.t=W.n=W.back=0;W.alt=null}
+ if(W.back>0){W.back-=dt;return[W.bx,W.bz]}
+ if(W.alt&&((W.at-=dt)<0||hypot(W.alt[0]-P.x,W.alt[1]-P.z)<1.5)){W.alt=null;if(W.n>2){W.n=0;W.m.clear();W.d=1e9}}
+ const t=W.alt||g,m=path(t[0],t[1],dt);if(W.alt){if(W.n>2)aSay='шукаю інший шлях';return m}
+ const d=hypot(g[0]-P.x,g[1]-P.z),v=aLeft();let ok=d<3||P.cb>0;if(v<(W.m.get(pKey)??65535)-1){W.m.set(pKey,v);ok=1}if(d<W.d-2){W.d=d;ok=1}
+ if(ok){W.t=0;if(P.cb<=0)W.n=0;return m}
+ if((W.t+=dt)<(W.n?7:10))return m;W.t=0;W.n++;
+ navFix(P.x-8,P.z-8,P.x+8,P.z+8);pF=afield=null;aNav.t=0;uS.t=0;aStuck=0;
+ if(W.n===2){const l=hypot(aNav.x-P.x,aNav.z-P.z)||1,s=R()<.5?1:-1,x=(aNav.x-P.x)/l,z=(aNav.z-P.z)/l;W.bx=-x*.6-z*.8*s;W.bz=-z*.6+x*.8*s;W.back=1.1;W.alt=aSpot(g[0],g[1],1.5,3.5);W.at=7}
+ else if(W.n>2){if(aLoot){aBad.push([aLoot[0],aLoot[1]]);aLoot=null}for(const e of en)if(!e.dead&&!e.boss&&dist(e,P)<12)e.ign=time+20;
+  // інша справа на 20 секунд, а як нема, то пройтися вбік і зайти з іншого боку
+  let o=null;for(const q in S.q)if(q!==D.id&&Q[q]&&!S.q[q].d){const p=Q[q].s[S.q[q].s].at?.();if(p&&(p[0]<CX0)===(P.x<CX0)&&hypot(p[0]-g[0],p[1]-g[1])>8){o=p;break}}W.alt=o||aSpot(P.x,P.z,9,18);W.at=20}
+ return m}
 function auto(dt,free){if(aHold>0){aHold-=dt;return[0,0]}if(P.hp<P.mh*A_.pot&&S.pot>0&&!(P.qd>time)){quaff();P.qd=time+2.5}
  const foes=foesNear(cls==='warrior'||cls==='paladin'||cls==='dark'?10.5:12);if(foes.length){aRest=0;aLoot=null;const m=fight(foes,free);aSay=P.hp<P.mh*.25?'тримаюся з останніх сил':`б’юся: ${(alive(tgt)?tgt:foes[0]).n}${foes.length>1?' та ще '+(foes.length-1):''}`;return m}
  if(free)return[0,0];if(A_.mode==='fight'){aSay='чекаю ворогів, веди мене';return[0,0]}if(fishing){aSay='рибалю';return[0,0]}
@@ -4062,7 +4084,7 @@ function auto(dt,free){if(aHold>0){aHold-=dt;return[0,0]}if(P.hp<P.mh*A_.pot&&S.
  let I=null;for(const q of IO){if(q.na?.()||['rest','well','board','loot'].includes(q.k)||(q.k==='fish'&&(id!=='fish'||D.npc))||(q.k==='talk'&&q.f.id!==D.npc)||(q.k==='rune'&&q.n!==RUNE.filter(r=>r.on).length+1)||(q.k==='bell'&&BELL[RT.bells?.q?.[RT.bells.i]]?.io!==q))continue;let x=q.x,z=q.z;if(q.dyn){const e=q.when()&&q.dyn();if(!e)continue;q.cur=e;x=e.x;z=e.z}if(hypot(x-P.x,z-P.z)<q.r-.1&&hypot(x-g[0],z-g[1])<3.2&&q.when()){I=q;break}}
  const dg=hypot(g[0]-P.x,g[1]-P.z);if(!I&&actIO?.node&&actIO.k!=='bell'&&dg<4.5)I=actIO;if(I&&dg<4.5){actIO=I;doAct();aHold=.5;return[0,0]}
  if(A_.mode==='hunt'&&dg<2)return[0,0];
- return path(g[0],g[1],dt)}
+ return aGo(D,g,dt)}
 // автоматичні розмови й дари: сторінку видно стільки, скільки треба, щоб прочитати
 let aTalk=0,aTalkK='';function autoTalk(dt){if(!autoOn)return;if($('boon').classList.contains('on')){if(A_.gift&&(aTalk+=dt)>6){aTalk=0;const L=[...document.querySelectorAll('#boon .card')];(L[L.findIndex(b=>b.dataset.own==='1')]||L[0])?.click()}return}
  if(!A_.talk)return;if(CIN){if((aTalk+=dt)>7){aTalk=0;CINE.next()}return}if(!DT){aTalk=0;return}const k=$('tt').textContent;if(k!==aTalkK){aTalkK=k;aTalk=0}aTalk+=dt;if(aTalk<1.4+k.length/24)return;const o=DT.opts();if(!o){aTalk=0;DT.next()}else if(DT.go!==undefined){aTalk=0;document.querySelectorAll('#to .opt')[DT.go]?.click()}}
