@@ -4483,7 +4483,7 @@ function mkIt(l,o={}){const q=o.lv||ilv(l)+(o.up||0);let r=o.r||rolR(o.W||[52,32
  const pool=Object.keys(AF).filter(k=>k!==MKY[s]&&!(AF[k].no||'').includes(cls)&&(!AF[k].c||AFC[cls][k])),a=[];for(let i=0;i<[0,1,2,3,3][r-1];i++){const k=pool.splice(floor(R(pool.length)),1)[0],A=AF[k];let x=A.b*(.55+.45*R())*(.40+.60*min(1,q/28))*(r>3?1.15:1);x=A.i?max(2,Math.round(x)):max(.001,Math.round(x*1000)/1000);a.push([k,x])}
  a.sort((x,y)=>AF[y[0]].w*y[1]-AF[x[0]].w*x[1]);const pl=s==='s',nn=(s==='w'?INN.w[cls]:INN[s])[v],ad=a[0]&&adj_(AF[a[0][0]].a,pl),th=adj_(TAD[t],pl);
  const n=L?(typeof L.n==='string'?L.n:L.n[cls]):r===1?cap1(th+' '+nn):r===2?cap1(ad+' '+nn):r===3?cap1(ad+' '+th+' '+nn.split(' ').at(-1)):cap1(nn.split(' ').at(-1))+' '+pick(EPI);
- const k_=s==='w'&&!p&&r>2&&WAOK&&AHL[cls]?pick(AHL[cls][0]):-1;return{i:S.gid=(S.gid||0)+1,s,v,t,r,l:q,m,a,n:k_<0?n:ANM[cls][k_]+(r>3?' '+pick(EPI):''),...(k_<0?{}:{k:k_}),...(p?{p}:{})}}
+ const k_=s==='w'&&!p&&r>2&&WAOK&&ANM[cls]?pick(AHL[cls][0]):-1;return{i:S.gid=(S.gid||0)+1,s,v,t,r,l:q,m,a,n:k_<0?n:ANM[cls][k_]+(r>3?' '+pick(EPI):''),...(k_<0?{}:{k:k_}),...(p?{p}:{})}}
 const itSt=it=>[[MKY[it.s],it.m],...it.a],itSc=it=>it?itSt(it).reduce((q,[k,v])=>q+AF[k].w*v,0)+(it.p?14:0):0,itPw=it=>max(1,Math.round(itSc(it))),gearPw=()=>SLO.reduce((q,s)=>q+(S.eq[s]?itPw(S.eq[s]):0),0);
 /* спорядження додається до героя окремим шаром: зняв річ, і все повернулося як було */
 const EQ0=()=>({m:{},a:{},x:{dodge:0,xp:0,coin:0,luck:0},pw:{}});let EQ=EQ0();
