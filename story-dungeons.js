@@ -224,7 +224,8 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
   if(active(r))el(h,'p',(pageStage()?'Сторінки: '+pageCount()+'/4. Увійди й збери решту. ':'')+ 'Вхід звідси. Після перемоги — повернення до сюжету.','sd-note');
   else if(done)el(h,'p',claimed?'Повторюй бій вільно; сюжетну нагороду не дублюємо.':claimReady?'Бій завершено. Здай сюжетний розділ, щоб отримати нагороду. Можеш також повторити бій.':'Бос уже переможений. Нагороду за розділ отримаєш, коли дійдеш до нього за сюжетом.','sd-note');
   else el(h,'p',r.lore,'sd-note');
-  button(foot,done?'Повторити підземелля':open?'Увійти':'Поки недоступно',()=>go(r),!open,'big sd-primary'+(active(r)?' sd-next-action':'')).dataset.storyEnter='';
+  const canTravel=travelReady();if(open&&!canTravel)el(h,'p','Герой зараз зайнятий боєм або переходом. Закрий панель та почекай, поки він завершить дію.','sd-loot');
+  button(foot,!open?'Поки недоступно':!canTravel?'Після бою':done?'Повторити підземелля':'Увійти',()=>go(r),!open||!canTravel,'big sd-primary'+(active(r)?' sd-next-action':'')).dataset.storyEnter='';
   button(foot,'Закрити',()=>dlg('wel',0),false,'big sd-secondary');dlg('wel',1)
  };
  const stepFor=id=>row.find(r=>r.q===id&&active(r)&&state(r).s>=r.step&&state(r).s<=r.last);

@@ -5161,7 +5161,7 @@ function fight(foes,free){// free: рухає гравець, бот лише б
   else if(cls==='paladin'){if(hp<.30||(hot&&hot[3]<.35&&hp<.6))o.push(4);if(hp<(guarded?.78:assault?.45:.62))o.push(3);if((near>1||big)&&near)o.push(2);if(grp>1||big||d>3)o.push(1)}
   else if(cls==='hunter'){if(d<9)o.push(4);if(near&&!areas.some(a=>a.k==='trap'&&hypot(a.x-P.x,a.z-P.z)<3))o.push(3);if(grp>1||big)o.push(2);o.push(1)}
   else{if(near)o.push(2);if(big||grp>2)o.push(4);if(grp>1||f.boss)o.push(3);o.push(1)}
-  const q_={d,near,grp,far:foes.filter(e=>dist(e,P)<7.5).length,big,hp,f};if(hp<.5||!skAuto(q_)){let u=0;for(const i of o)if(rdy(i)){press(i);u=1;break}if(!u&&hp<.5)skAuto(q_)}}
+  const q_={d,near,grp,far:foes.filter(e=>dist(e,P)<7.5).length,big,hp,f},ordered=S.slm&&hp>=(guarded?.72:.5)&&S.sl.find(id=>rdy(id)&&(id>5?SAI[cls]?.[id]?.(q_):o.includes(id)));if(ordered)press(ordered);else if(hp<(guarded?.72:.5)||!skAuto(q_)){let u=0;for(const i of o)if(rdy(i)){press(i);u=1;break}if(!u&&hp<(guarded?.72:.5))skAuto(q_)}}
  if(hot&&hot[3]<.34&&rdy(5)&&!P.spin){const a=Math.atan2(P.x-hot[0],P.z-hot[1]);if(!free)P.a=a;P.vx=sin(a)*3;P.vz=cos(a)*3;press(5)}
  if(free)return[0,0];
  // рух: 16 напрямків, кожен зважується за небезпекою, дистанцією і прохідністю
@@ -5391,7 +5391,7 @@ function managerUI(){
  const n=max(0,tPts()),tactic=mgrModes.some(m=>m[0]===S.managerTactic)?S.managerTactic:'balanced',id=track(),q=id&&Q[id],phase=q&&S.q[id]&&!S.q[id].d?q.s[S.q[id].s]:null;
  $('mgrName').textContent=KLCharacters.activeName(saved,cls)+' · '+CLS[cls].n+' · Рівень '+P.lv;
  $('mgrTask').textContent=phase?'Поточна мета: '+phase.t:(q?'Сюжет: '+q.n:'Обери наступний наказ');
- $('mgrPoints').textContent=n+' очок розвитку';
+ $('mgrPoints').textContent=n+' очок розвитку';$('mgrVitals').textContent='Здоров’я '+Math.ceil(P.hp)+' / '+Math.round(P.mh)+' · Шкода '+Math.round(P.dm)+' · Крит '+Math.round(P.crit*100)+'% · Захист '+Math.max(0,Math.round((1-P.arm)*100))+'%';
  $('mgrStats').innerHTML=MSL.map((m,i)=>`<button data-stat="${i}" ${!n||S.ms[m[0]]>=60?'disabled':''}><b>${ico(m[2])}${m[1]} <span>${S.ms[m[0]]} <em>+</em></span></b><small>${m[3]}</small></button>`).join('');
  $('mgrStats').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(msTake(+b.dataset.stat)){save();badge();managerUI()}});
  $('mgrTactic').innerHTML=mgrModes.map(m=>`<button data-tactic="${m[0]}" aria-pressed="${tactic===m[0]}"><b>${m[1]}</b></button>`).join('');
@@ -5407,7 +5407,7 @@ $('mgrPause').onclick=()=>{setAuto(false);managerUI()};
 $('mgrTal').onclick=()=>{dlg('mgr',0);openTal();tTab='t';talAll()};
 $('mgrSkills').onclick=()=>{dlg('mgr',0);openTal();tTab='s';talAll()};
 $('mgrPath').onclick=()=>{dlg('mgr',0);openTal();tTab='p';talAll()};
-$('mgrDungeon').onclick=()=>{setAuto(true);dlg('mgr',0);WL.trial()};
+$('mgrDungeon').onclick=()=>{Object.assign(A_,{mode:'quest',side:0,loot:1,gift:0,craft:0,gear:0,healpet:1,talk:1});saved.auto=A_;save();setAuto(true);dlg('mgr',0);WL.trial()};
 $('mgrMore').onclick=()=>{dlg('mgr',0);autoUI();dlg('aut',1)};
 $('bt').onclick=()=>{if(!paused)openManager()};$('ac').onclick=()=>dlg('aut',0);$('ago').onclick=()=>{dlg('aut',0);setAuto(true)};
 
@@ -5963,7 +5963,7 @@ const msTake=i=>{if(!MSL[i]||tPts()<=0||S.ms[MSL[i][0]]>=60)return false;S.ms[MS
 let tTab='s',skSel=0;
 function skUI(){const cur=skSel||S.sl[0]||1,D=skD(cur),op=skOpen(cur),k=slOf(cur),cell=(id,x='')=>{const d=skD(id),o=skOpen(id);return`<button data-s="${id}" class="tn_ got sk_${o?'':' shut'}${id===cur?' sel':''}${o&&id>5&&S.seen['sk'+id]===0?' new':''}" style="--c:${d.c}" aria-label="${d.n}">${ico(d.i)}<u>${o?slOf(id)?'в бою':'є':SLV[id]+' рів.'}</u><span>${d.n}</span></button>`};
  $('tv').innerHTML=`<div class="sg_">${SIDS.map(id=>cell(id)).join('')}</div>`;
- $('ti_').innerHTML=`<div>${ico(D.i)}<h3>${D.n}</h3></div><p>${D.d}.</p><p class="q">Відновлення ${String(D.cd).replace('.',',')} с${D.mp?`, ${CLS[cls].rn}: ${D.mp}`:''}</p>${!op?`<p class="q">Відкриється на ${SLV[cur]} рівні.</p>`:`<p class="q">${k?'У бою. Торкнися гнізда, щоб переставити:':'Куди поставити:'}</p>`}<div class="s4_">${[0,1,2,3].map(i=>{const id=S.sl[i],d=skD(id);return`<button data-k="${i}"${op?'':' disabled'} class="${k===i+1?'on':''}" style="--c:${d.c}" aria-label="Гніздо ${i+1}: ${d.n}">${ico(d.i)}<small>${i+1}</small></button>`}).join('')}</div>`;
+ $('ti_').innerHTML=`<div>${ico(D.i)}<h3>${D.n}</h3></div><p>${D.d}.</p><p class="q">Відновлення ${String(D.cd).replace('.',',')} с${D.mp?`, ${CLS[cls].rn}: ${D.mp}`:''}</p>${!op?`<p class="q">Відкриється на ${SLV[cur]} рівні.</p>`:`<p class="q">${k?'У бою. Торкнися номера, щоб змінити пріоритет:':'Обери пріоритет у бою:'}</p><p class="q">1 — найвищий пріоритет серед доречних здібностей. Герой враховує дистанцію, ресурс і небезпеку.</p>`}<div class="s4_">${[0,1,2,3].map(i=>{const id=S.sl[i],d=skD(id);return`<button data-k="${i}"${op?'':' disabled'} class="${k===i+1?'on':''}" style="--c:${d.c}" aria-label="Гніздо ${i+1}: ${d.n}">${ico(d.i)}<small>${i+1}</small></button>`}).join('')}</div>`;
  $('tv').querySelectorAll('button').forEach(e=>e.onclick=()=>{skSel=+e.dataset.s;if(S.seen['sk'+skSel]===0)S.seen['sk'+skSel]=1;sfx('click');skUI();badge()});
  $('ti_').querySelectorAll('button').forEach(e=>e.onclick=()=>{if(!op)return;const i=+e.dataset.k;if(k===i+1)return;S.slm=1;slPut(cur,i);sfx('hone');skUI()})}
 function msUI(){const n=tPts(),f=true;$('tv').innerHTML=`<div class="ms_">${MSL.map((m,i)=>`<button data-m="${i}"${f&&n>0?'':' disabled'}>${ico(m[2])}<b>${m[1]}</b><span>${m[3]}</span><u>${S.ms[m[0]]}</u></button>`).join('')}</div>`;
@@ -6924,7 +6924,7 @@ const echoSpawn=t=>{if(storyEcho&&!storyEcho.gone)return;const a=SPAWN.find(s=>s
 storyEcho=a.e&&!a.e.dead&&!a.e.gone?a.e:spawn(a.k,a.p[0],a.p[1],a.l,a.o);storyEcho.storyEcho=1;
 // Associate the echo with the world slot: no simultaneous normal Moray alive.
 a.e=storyEcho;storyEcho.sp=a;storyEcho.wb=a.wb;a.ini=1;};
-const story=WL.story=window.makeStoryDungeons({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAuto,ico,toast,echoSpawn,echoDrop,chestStatus,materialName:k=>IT[k]?.[0]||k,pendingLoot:()=>DRP.some(u=>hypot(P.x-u.x,P.z-u.z)<14)||orbs.some(u=>u.c&&hypot(P.x-u.x,P.z-u.z)<10),autoActive:()=>autoOn,resumeAuto:()=>later.push([.5,()=>setAuto(true)]),afterTravel:f=>later.push([.56,f]),atRegion:()=>P.x<CX0&&!WL.on,queueSave:()=>later.push([.45,save]),travelReady:()=>!P.dead&&!WL.busy&&P.cb<=0,healUI:(x,z)=>{P.x=x;P.z=z;P.vx=P.vz=0;look.set(x,1,z);pet.x=x+1;pet.z=z+.5;mood(1);afield=null}});
+const story=WL.story=window.makeStoryDungeons({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAuto,ico,toast,echoSpawn,echoDrop,chestStatus,materialName:k=>IT[k]?.[0]||k,pendingLoot:()=>DRP.some(u=>hypot(P.x-u.x,P.z-u.z)<14)||orbs.some(u=>u.c&&hypot(P.x-u.x,P.z-u.z)<10),autoActive:()=>autoOn,resumeAuto:()=>later.push([.5,()=>setAuto(true)]),afterTravel:f=>later.push([.56,f]),atRegion:()=>P.x<CX0&&!WL.on,queueSave:()=>later.push([.45,save]),travelReady:()=>!P.dead&&!WL.busy&&!(P.cb>0),healUI:(x,z)=>{P.x=x;P.z=z;P.vx=P.vz=0;look.set(x,1,z);pet.x=x+1;pet.z=z+.5;mood(1);afield=null}});
 let tab='s',sel_=-1;
 WL.trial=()=>{if(!started||P.dead||WL.busy)return;if(WL.hm){toast('Спершу вийди зі Сторожки','lantern');return}if(WL.on&&!WL.ar){WL.menu();return}
  if(WL.ar){if(paused)return;card('Арена','<p>Бій ще не скінчено. Здатися можна будь-коли, нічого не втратиш.</p>',[['Продовжити бій',null],['Спочатку',()=>WL.duel(AR.n),'#4a5f8a'],['Вийти',()=>WL.leave(),'#3d8a74']]);return}
