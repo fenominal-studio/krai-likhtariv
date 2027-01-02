@@ -22,7 +22,7 @@ for w in range(5):digest.update((ROOT/f'game{w}.js').read_bytes())
 p=ROOT/'index.html';s=p.read_text();s,n=re.subn(r"(fetch\('game'\+w\+'\.js\?v=)[^']+(')",lambda m:m[1]+digest.hexdigest()[:12]+m[2],s)
 if n!=1:raise SystemExit('Expected exactly one world loader')
 # Shared manager UI assets have their own hashes, independent of world modules.
-for name in ('manager-mobile.css','manager-touch.js','story-dungeons.js'):
+for name in ('manager-mobile.css','manager-touch.js','story-dungeons.js','world-events.css','world-events.js','arcade-minigames.css','arcade-minigames.js'):
  if (ROOT/name).is_file():
   s,num=re.subn(r'("'+re.escape(name)+r'\?v=)[^"]+(")',lambda m:m[1]+stamp(name)+m[2],s)
   if num!=1:raise SystemExit(f'Expected one startup reference for {name}')

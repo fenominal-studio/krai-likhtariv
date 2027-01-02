@@ -39,6 +39,30 @@ if(!document.getElementById('story-d-ux-v2')){const style=document.createElement
 #wel .sd-loot{padding:7px 9px;background:#413e2b;border-radius:8px;color:#ffe2a2}
 #wel .sd-loot.sd-loot-ok{background:#274c39;color:#c9edb3}
 #wel .sd-loot:empty{display:none}
+#wel .sd-puzzle{display:grid;gap:6px;padding:10px 12px;background:linear-gradient(145deg,#2a362f,#182c29);border-color:#a78446}
+#wel .sd-puzzle-head{display:flex;align-items:center;gap:12px;min-width:0}
+#wel .sd-chest-figure{flex:0 0 65px;width:65px;height:48px;filter:drop-shadow(0 3px 5px #0007)}
+#wel .sd-puzzle-head h3{margin:0;font:700 23px/1.04 'Alegreya',Georgia,serif;color:#ffe4a4}
+#wel .sd-puzzle-head p{font:600 13px/1.2 'Alegreya Sans',sans-serif;margin:4px 0 0;color:#cfdfc8}
+#wel .sd-puzzle-clues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#wel .sd-puzzle-clue{border:1px solid #82907866;background:#0e221c88;border-radius:7px;padding:6px 8px;font-size:13px;line-height:1.12;display:flex;gap:5px;align-items:center;color:#efe6ce}
+#wel .sd-puzzle-clue i{font:700 14px 'Alegreya',serif;color:#f5d791;flex:none}
+#wel .sd-puzzle-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#wel .sd-puzzle-row>button,#wel .sd-puzzle-slot{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:8px;color:#f7e9ce;font-weight:700;font-size:14px;line-height:1.05}
+#wel .sd-puzzle-row>button{background:#344c40;border:1px solid #789a80;box-shadow:inset 0 -2px #192f27;touch-action:manipulation}
+#wel .sd-puzzle-row>button:disabled{opacity:.46}
+#wel .sd-puzzle-slot{border:1px dashed #a6a88788;background:#142924;box-shadow:inset 0 1px 8px #08171088;color:#92b3a0;min-height:42px}
+#wel .sd-puzzle-slot[data-filled]{border:1px solid #b58c4f;color:#f6e4bd;background:linear-gradient(180deg,#493d2b,#242d28)}
+#wel .sd-rune{width:25px;height:25px;flex:none;filter:drop-shadow(0 0 2px #c3bd7c44)}
+#wel .sd-puzzle-feedback{min-height:18px;margin:0;font:600 14px/1.2 'Alegreya Sans',sans-serif;color:#eed9ad}
+#wel .sd-puzzle-feedback[data-wrong]{color:#ffc58e}
+#wel .sd-puzzle-label{font:700 13px/1.1 'Alegreya Sans',sans-serif;color:#e4d9b6}
+#wel .sd-puzzle-unlocked{color:#c5edb2;padding:7px 9px;background:#274c39;border:1px solid #66946b55;border-radius:8px;font-weight:700;font-size:14px}
+#wel:has(.sd-puzzle) #wlb_{flex-wrap:wrap;gap:6px}
+#wel:has(.sd-puzzle) #wlb_ button{min-height:44px;font-size:15px;padding:6px 10px}
+@media(max-height:520px){#wel .sd-puzzle{padding:7px 9px;gap:5px}#wel .sd-puzzle-head h3{font-size:21px}#wel .sd-chest-figure{flex-basis:53px;width:53px;height:39px}#wel .sd-puzzle-clue{padding:5px;font-size:12px}#wel .sd-puzzle-row>button{min-height:44px}#wel .sd-puzzle-slot{min-height:40px}}
+@media(max-width:550px) and (orientation:landscape){#wel .sd-puzzle-clues{grid-template-columns:repeat(3,minmax(0,1fr))}#wel .sd-puzzle-row>button,#wel .sd-puzzle-slot{font-size:12px}#wel .sd-rune{width:20px;height:20px}}
+
 #wel #wlb_ .sd-primary{background:#d99b38;color:#241b12;box-shadow:0 4px #906825;font-weight:700;min-width:140px}
 #wel #wlb_ .sd-secondary{background:#365a4e;color:#fff2d4;box-shadow:0 4px #1d352d}
 #wel #wlb_ .sd-primary:disabled{background:#536963;color:#cfdbd1;box-shadow:0 4px #30433d}
@@ -61,7 +85,7 @@ if(!document.getElementById('story-d-ux-v2')){const style=document.createElement
 `;document.head.append(style)}
 // Story entry points reuse the campaign's real encounter, boss flags and quest rewards.
 // No quest indices change: existing saves need no renumbering or retroactive clear.
-window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAuto,ico,toast,healUI,travelReady,atRegion,queueSave,echoSpawn,echoDrop,chestStatus=()=>null,materialName=k=>k,pendingLoot=()=>false,autoActive=()=>false,resumeAuto=()=>{},afterTravel=f=>f()})=>{
+window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAuto,ico,toast,healUI,travelReady,atRegion,queueSave,echoSpawn,echoDrop,puzzleReward=()=>{},chestStatus=()=>null,materialName=k=>k,pendingLoot=()=>false,autoActive=()=>false,resumeAuto=()=>{},afterTravel=f=>f()})=>{
  const lands=['Край Ліхтарів','Південні землі','Підгір’я','Північ','Острови'];
  const names=['Мідногір','Грибна Безодня','Тиха Крига','Царство Сну'];
  const bosses=['Каменожер','Серце Ліани','Білий Сторож','Перший Цар'];
@@ -96,6 +120,27 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
  const tripReward=t=>t.from===1&&WLD===2?{xp:southRewards[t.gate]?.[0],c:southRewards[t.gate]?.[1],gift:southGifts[t.gate],next:southNext[t.gate],chapter:southChapters[t.gate]}:qReward(row.find(r=>r.name===t.name));
  const alreadyGranted=t=>t.from===WLD&&!!state(row.find(r=>r.name===t.name)||{})?.d;
  const ready=()=>{const t=returnable()&&S.storyDungeonTrip;return !!(t&&result(t))};
+ // The four rune order is a one-solution logic puzzle, not a random code.
+ // First and last are fixed by the inscription; the middle pair is constrained
+ // by its immediate-neighbour clue. Different dungeon locks use different orders.
+ const runeNames={moon:'Місяць',flame:'Вогонь',leaf:'Листок',wave:'Хвиля'};
+ const runeGenitive={moon:'Місяцем',flame:'Вогнем',leaf:'Листком',wave:'Хвилею'};
+ const runeIcons={
+  moon:'<path d="M19 2a10 10 0 1 0 3 17c-8 2-13-6-8-13z" fill="#c0d4f7"/>',
+  flame:'<path d="M12 2c2 5-2 6 1 10 3-1 3-4 3-6 7 7 5 15-4 15C3 21 3 11 7 7c0 4 2 4 2 4 1-4 3-6 3-9z" fill="#f7b04b"/><path d="M12 13c-4 5-2 8 0 8s4-3 0-8z" fill="#ffe79a"/>',
+  leaf:'<path d="M22 2C5 2 0 10 3 18c8 5 18 0 19-16z" fill="#a9d68b"/><path d="M3 21 17 7" stroke="#f4f1c3" stroke-width="2" stroke-linecap="round"/>',
+  wave:'<path d="M2 7q5-6 10 0t10 0M2 13q5-6 10 0t10 0M2 19q5-6 10 0t10 0" fill="none" stroke="#8bdfef" stroke-width="3" stroke-linecap="round"/>'
+ };
+ const orders=[
+ ['leaf','wave','flame','moon'],['flame','leaf','moon','wave'],['wave','moon','leaf','flame'],
+ ['moon','wave','flame','leaf'],['leaf','flame','moon','wave'],['wave','flame','leaf','moon'],['moon','leaf','wave','flame']
+ ];
+ const lockIndex=t=>t.name==='Мідні Копальні'?0:t.name==='Печери Дідового Льодовика'?5:t.name==='Трюм «Надії»'?6:Math.max(1,Math.min(4,1+(Number(t.gate)||0)));
+ const lockOrder=t=>orders[lockIndex(t)],lockKey=t=>'storyRuneChest:'+t.name;
+ const lock=t=>{if(!t.puzzle||t.puzzle.v!==1)t.puzzle={v:1,selected:[],opened:false,wrong:false};return t.puzzle};
+ const lockOpened=t=>!!t?.puzzle?.opened;
+ const rune=(node,k)=>{const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('class','sd-rune');icon.innerHTML=runeIcons[k];node.append(icon)};
+
  // The ledger records actual rewards from the native gain/loot path. It is carried
  // by the existing trip save across world travel; no reward is granted here.
  const newStats=()=>({sec:0,kills:0,xp:0,coinStart:Number(S.coin)||0,materials:{},items:{},completeAt:0});
@@ -122,12 +167,12 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
   const b=$('by');if(!b)return;let badge=b.querySelector('.sd-hud-label');
   if(!badge){const icon=b.querySelector('.ic'),label=document.createElement('span');label.className='sd-hud-text';label.textContent='Підземелля';badge=document.createElement('small');badge.className='sd-hud-label';badge.hidden=true;label.append(badge);b.replaceChildren(...(icon?[icon]:[]),label)}
   const t=returnable()&&S.storyDungeonTrip,won=!!(t&&result(t)),c=t&&won?lootStatus():null,activeRow=row.find(active);
-  const label=t?(won?(!travelReady()?'Після бою':c?.left?'Є скарбниця':'Повернутися'):WLD===4&&!t.replay&&pageStage()?'Сторінки '+pageCount()+'/4':'Триває'):activeRow?'За сюжетом':'';
+  const label=t?(won?(!travelReady()?'Після бою':!lockOpened(t)?'Замкнена скриня':c?.left?'Є скарбниця':'Повернутися'):WLD===4&&!t.replay&&pageStage()?'Сторінки '+pageCount()+'/4':'Триває'):activeRow?'За сюжетом':'';
   const kind=t?(won?'won':'ongoing'):activeRow?'available':'';
   if(b.dataset.sdState!==kind){b.dataset.sdState=kind}
   if(badge.textContent!==label)badge.textContent=label;
   badge.hidden=!label;
-  const title=t?(won?'Підземелля завершено — переглянути результат і повернутися':'Похід триває — переглянути цілі'):activeRow?'Доступне сюжетне підземелля':'Підземелля';
+  const title=t?(won?(!lockOpened(t)?'Рунічна скриня — розв’яжи головоломку':'Підземелля завершено — переглянути результат і повернутися'):'Похід триває — переглянути цілі'):activeRow?'Доступне сюжетне підземелля':'Підземелля';
   if(b.title!==title)b.title=title;
  };
  const go=r=>{
@@ -141,7 +186,7 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
   localTransition=true;setAuto(false);const pt=(WLD===0||WLD===3)?CAVE.start:WLD===2?PLACE.dun[r.gate]:PLACE.gal;
   warp(pt[0],pt[1]+(WLD===2?1.6:WLD===4?3.5:0));if(wasAuto)resumeAuto();settleTravel();toast(r.name,'well')
  };
- const finish=(next=true)=>{const t=S.storyDungeonTrip;if(localTransition||!returnable()||!travelReady())return;const wasAuto=next&&autoActive();if(!next)setAuto(false);if(t.from===WLD)localTransition=true;dlg('wel',0);if(t.replay)echoDrop();S.storyDungeonTrip=null;statusHud();
+ const finish=(next=true)=>{const t=S.storyDungeonTrip;if(localTransition||!returnable()||!travelReady())return;if(result(t)&&!lockOpened(t)){toast('Спершу розгадай замок скрині — похід збережено','well');return}const wasAuto=next&&autoActive();if(!next)setAuto(false);if(t.from===WLD)localTransition=true;dlg('wel',0);if(t.replay)echoDrop();S.storyDungeonTrip=null;statusHud();
   if(t.from===WLD){setAuto(false);warp(t.x,t.z);queueSave();if(wasAuto)resumeAuto();settleTravel()}else{S.storyDungeonLanding={w:t.from,x:t.x,z:t.z};save();voyage(t.from)}
  };
  const button=(w,label,click,disabled=false,klass='big')=>{const b=document.createElement('button');b.type='button';b.className=klass;b.textContent=label;b.disabled=disabled;b.onclick=click;w.append(b);return b};
@@ -175,16 +220,63 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
    if(!loot.childElementCount)el(loot,'span','Зібраної здобичі поки немає.','sd-drop');
    if(pendingLoot())el(h,'p','На землі ще є здобич. Можеш забрати її та знову переглянути результат.','sd-loot');
  };
+
+ // The locked chest is part of the completed trip, not a second quest or an
+ // equipment drop. No limit on retries, and closing/reloading keeps the lock.
+ const chestPuzzle=(box,foot,t,refresh)=>{
+  const p=lock(t),order=lockOrder(t);
+  const panel=el(box,'section','','sd-card sd-puzzle sd-trip');
+  const head=el(panel,'div','','sd-puzzle-head');
+  const chest=document.createElementNS('http://www.w3.org/2000/svg','svg');chest.setAttribute('class','sd-chest-figure');chest.setAttribute('viewBox','0 0 92 64');chest.setAttribute('aria-hidden','true');
+  chest.innerHTML='<path d="M7 28Q7 6 28 6h36Q85 6 85 28v27L74 61H18L7 55z" fill="#4e3622" stroke="#d8b36a" stroke-width="3"/><path d="M9 29h74v25H9z" fill="#795333"/><path d="M10 29Q10 9 29 9h34q19 0 19 20z" fill="#9c7143"/><path d="M9 29h74M25 9v45M67 9v45M9 48h74" fill="none" stroke="#bf9958" stroke-width="5"/><rect x="35" y="24" width="23" height="28" rx="5" fill="#d0a454" stroke="#604b2c" stroke-width="3"/><circle cx="46.5" cy="35" r="5" fill="#254439"/><path d="M46.5 38v7" stroke="#254439" stroke-width="3"/><circle cx="25" cy="48" r="2.5" fill="#f5dc9e"/><circle cx="67" cy="48" r="2.5" fill="#f5dc9e"/>';
+  head.append(chest);const title=el(head,'div');el(title,'h3','Замкнена рунічна скриня');
+  el(title,'p','Бос переможений. Прочитай напис і натисни руни в правильному порядку.');
+  const clues=el(panel,'div','','sd-puzzle-clues');
+  const relation=(a,b)=>runeNames[a]+' стоїть одразу за '+runeGenitive[b]+'.';
+  const hints=lockIndex(t)===0?[runeNames[order[0]]+' — перша руна.',runeNames[order[1]]+' — друга руна.',runeNames[order[3]]+' — остання руна.']:
+   lockIndex(t)>=5?[relation(order[3],order[2]),relation(order[1],order[0]),relation(order[2],order[1])]:
+   [runeNames[order[0]]+' — перша руна.',relation(order[2],order[1]),runeNames[order[3]]+' — остання руна.'];
+  hints.forEach((txt,i)=>{const c=el(clues,'div','','sd-puzzle-clue');el(c,'i',String(i+1));el(c,'span',txt)});
+  const slots=el(panel,'div','','sd-puzzle-row'); slots.setAttribute('aria-label','Обраний порядок рун');
+  const options=el(panel,'div','','sd-puzzle-row');
+  const feedback=el(panel,'p','','sd-puzzle-feedback');feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
+  let open,undo,clear;
+  const repaint=()=>{
+   slots.replaceChildren();for(let i=0;i<4;i++){const k=p.selected[i],slot=el(slots,'div','','sd-puzzle-slot');slot.setAttribute('aria-label','Позиція '+(i+1)+': '+(k?runeNames[k]:'порожня'));if(k){slot.dataset.filled='';rune(slot,k);el(slot,'span',runeNames[k])}else el(slot,'span',String(i+1)+' · —')}
+   options.querySelectorAll('button[data-sd-rune]').forEach(btn=>{btn.disabled=p.selected.includes(btn.dataset.sdRune)||p.selected.length>=4});
+   open.disabled=p.selected.length!==4;undo.disabled=p.selected.length===0;clear.disabled=p.selected.length===0;
+   feedback.textContent=p.wrong?'Замок не піддався. Звір руни з написом і спробуй ще раз.':p.selected.length===4?'Усі руни обрано. Перевір напис та відкрий замок.':'Обрано '+p.selected.length+'/4 · '+(S.seen?.[lockKey(t)]?'Бонус уже отримано в попередньому поході.':'У скрині: 6 жаринок та 1 серце володаря.');
+   feedback.toggleAttribute('data-wrong',!!p.wrong);
+  };
+  const edit=f=>{if(p.opened)return;f();p.wrong=false;save();repaint()};
+  for(const k of Object.keys(runeNames)){const btn=button(options,'',()=>edit(()=>{if(p.selected.length<4&&!p.selected.includes(k))p.selected.push(k)}),false,'sd-rune-button');btn.dataset.sdRune=k;rune(btn,k);el(btn,'span',runeNames[k]);btn.setAttribute('aria-label',runeNames[k])}
+  open=button(foot,'Відкрити замок',()=>{
+   if(p.opened||p.selected.length!==4)return;
+   if(!order.every((k,i)=>p.selected[i]===k)){p.wrong=true;save();repaint();return}
+   p.opened=true;p.wrong=false;S.seen=S.seen||{};const key=lockKey(t);p.reward=!S.seen[key];
+   if(p.reward){S.seen[key]=1;puzzleReward()}
+   save();toast(p.reward?'Рунічну скриню відчинено!':'Рунічний замок розгадано!','well');refresh();
+  },true,'big sd-primary');open.dataset.sdOpen='';
+  undo=button(foot,'Назад',()=>edit(()=>p.selected.pop()),true,'big sd-secondary');undo.dataset.sdUndo='';
+  clear=button(foot,'Очистити',()=>edit(()=>p.selected=[]),true,'big sd-secondary');clear.dataset.sdClear='';
+  button(foot,'Закрити',()=>{save();dlg('wel',0)},false,'big sd-secondary').dataset.sdClose='';
+  repaint();
+ };
  let selection=-1,shownTrip=null,lastClock=0,winWait=0;
  const render=(tabs,tabHandler)=>{
   statusHud();const box=$('wl_'),foot=$('wlb_');foot.innerHTML='';box.innerHTML=returnable()?'':tabs;
   box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tabHandler(b.dataset.t));
   const t=returnable()&&S.storyDungeonTrip;
   if(t){
-   const won=!!result(t),c=lootStatus(),h=el(box,'section','','story-d-entry sd-card sd-trip'),head=el(h,'header','','sd-heading');
+   const won=!!result(t);
+   if(won&&!lockOpened(t)){
+    shownTrip=t;$('wel').querySelector('h2').textContent=t.name;
+    chestPuzzle(box,foot,t,()=>render(tabs,tabHandler));dlg('wel',1);box.scrollTop=0;return;
+   }
+   const c=lootStatus(),h=el(box,'section','','story-d-entry sd-card sd-trip'),head=el(h,'header','','sd-heading');
    el(head,'span',won?'✓ ПЕРЕМОГА':'ПОХІД ТРИВАЄ',won?'sd-badge sd-ok':'sd-badge sd-active');el(head,'h3',t.name);
    $('wel').querySelector('h2').textContent=won?'Результат підземелля':'Підземелля';
-   if(won){h.classList.add('sd-trip-result');shownTrip=t;earned(h,t)}
+   if(won){h.classList.add('sd-trip-result');shownTrip=t;el(h,'p','✓ Рунічна скриня відчинена. '+(t.puzzle?.reward?'Винагороду включено у підсумок.':'Бонус уже отримано в попередньому поході.'),'sd-puzzle-unlocked');earned(h,t)}
    el(h,'p',won?(c?.left?'Цілі виконано. Повернися до історії або залишся й забери скарби.':'Основні цілі виконано. Можеш повернутися до історії або ще залишитися тут.'):'Похід завершиться після виконання всіх цілей. Уже зібране збережеться.','sd-lead');
    const row=el(h,'div','','sd-details');bossGoals(row,t,won);rewardBlock(row,tripReward(t),won,alreadyGranted(t),t.replay);
    if(c){const note=el(h,'p','',c.left?'sd-loot':'sd-loot sd-loot-ok');note.textContent=c.left?'Скарбниці: '+(c.total-c.left)+'/'+c.total+(won?' · Ще є скарби. Можна зібрати до повернення.':' · Відкриються після перемоги.'):'✓ Скарбниці: '+c.total+'/'+c.total+' · Усі зібрано.'+(S.chestBoonPending>0?' Дар очікує вибору, навіть після повернення.':'')}
@@ -235,7 +327,7 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
     const m=ledger(t),won=!!result(t);if(!won){m.sec=(m.sec||0)+dt;winWait=0;shownTrip=null}
     if(t.replay&&!t.won)echoSpawn(t);
     if(WLD===4&&!t.replay&&!won&&t.notified)delete t.notified;
-    if(won&&!t.notified){t.notified=1;toast('Підземелля пройдено!','well');save()}
+    if(won&&!t.notified){t.notified=1;toast('Бос переможений! Розгадай замок скрині.','well');save()}
     if(won&&shownTrip!==t){winWait+=dt;const c=lootStatus();const collecting=autoActive()&&(c?.left||pendingLoot());
       // Wait for native drop/give, combat lock and modal rewards; never interrupt
       // automatic loot immediately at the killing blow. Bounded wait allows escape.

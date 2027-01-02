@@ -1,0 +1,23 @@
+#worldDecision{background:#132b29ef;z-index:18;padding:8px;gap:0;overscroll-behavior:contain}
+#worldDecision .wd-panel{width:min(580px,100%);box-sizing:border-box;max-height:100%;overflow:auto;margin:auto;padding:8px 10px;display:grid;gap:5px;color:#fff4d6;text-align:center;border:1px solid #9b8958;border-radius:10px;background:#203a34}
+#worldDecision .wd-eyebrow{font:700 11px/1.2 system-ui;letter-spacing:1.3px;color:#eac77c}
+#worldDecision h2{font:700 clamp(20px,5vh,28px)/1.1 Georgia,serif;margin:0}
+#worldDecision p{font:400 14px/1.2 system-ui;margin:0}
+#worldDecision .wd-clue{color:#ffd98a;background:#152824;border-radius:5px;padding:5px}
+#worldDecision .wd-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#worldDecision button{background:#354f45;color:#fff4d6;border:1px solid #a2946c;border-radius:5px;padding:5px;min-height:44px;font:600 13px/1.15 system-ui;cursor:pointer}
+#worldDecision .wd-stone{font-size:20px;letter-spacing:.13em}
+#worldDecision button[aria-pressed=true]{background:#a77c36;color:#fff8d6;border:2px solid #ffe39b}
+#worldDecision .wd-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
+#worldDecision button.wd-primary{background:#87662c;border-color:#eac77c}
+#worldDecision button:disabled:not(.wd-stone){opacity:.4;cursor:default}
+#worldDecision .wd-status{color:#f5cf91;min-height:16px}
+#worldDecision .wd-bell{font-size:18px}
+#worldDecision .wd-bell.wd-note{opacity:1;background:#d9b450;border:2px solid #fff5c7;color:#19342a;box-shadow:0 0 15px #f7cf65}
+#worldDecision .wd-gauge{grid-column:1/-1;position:relative;overflow:hidden;height:45px;background:#10231e;border:1px solid #97855a;border-radius:8px;margin:4px 8px}
+#worldDecision .wd-slot{position:absolute;top:0;bottom:0;background:#527951;border:2px solid #a0d779}
+#worldDecision .wd-pin{position:absolute;width:8px;top:3px;bottom:3px;background:#ffb65e;border:1px solid #ffdfac;transform:translateX(-50%);border-radius:3px}
+#worldDecision .wd-pin.wd-good{background:#c3ff92;border-color:#fff7d2}
+#worldDecision button[hidden]{display:none}
+
+@media(pointer:coarse){#app.turn #worldDecision .wd-panel{touch-action:none}}

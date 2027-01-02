@@ -3,7 +3,7 @@
    screens. Translate a drag only inside the open management scroll pane;
    ordinary taps and all landscape/desktop scrolling stay native. */
 (()=>{
- const selectors='#mgr .mgrBody,#progress,#tal #tv,#tal #ti_,#craft #cg,#aut ul';
+ const selectors='#mgr .mgrBody,#progress,#tal #tv,#tal #ti_,#craft #cg,#aut ul,#worldDecision .wd-panel,#arcadeHub .arcHub';
  let active=null,block=null;
  const pane=e=>{
   const p=e.target instanceof Element&&e.target.closest(selectors);
