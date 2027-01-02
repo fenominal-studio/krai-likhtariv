@@ -106,7 +106,7 @@ window.makeStoryDungeons=({WLD,S,P,Q,flag,PLACE,CAVE,warp,voyage,save,dlg,setAut
    if(kind==='kill')m.kills=(m.kills||0)+1;
    else if(kind==='xp')m.xp=(m.xp||0)+Math.max(0,Number(key)||0);
    else if(kind==='material')m.materials[key]=(m.materials[key]||0)+Math.max(0,Number(n)||0);
-   else if(kind==='item'&&key)m.items[key]=(m.items[key]||0)+1;
+   else if(kind==='item'&&key)m.items[key]=(m.items[key]||0)+Math.max(0,Number(n)||0);
  };
  const progress=()=>{
    const t=returnable()&&S.storyDungeonTrip;if(!t)return null;const won=!!result(t);
