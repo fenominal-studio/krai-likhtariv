@@ -6,7 +6,7 @@ from pathlib import Path
 import hashlib,re
 ROOT=Path(__file__).resolve().parent.parent
 def stamp(name):return hashlib.sha256((ROOT/name).read_bytes()).hexdigest()[:12]
-core=['rigs.txt','pack.json','skins.webp']
+core=['rigs.txt','pack.json','skins.webp','./enemy-motion.js']
 for w in range(5):
  p=ROOT/f'game{w}.js';s=p.read_text()
  for name in core+[f'beasts{w}.gz',f'beasts{w}.webp']:
@@ -21,5 +21,10 @@ digest=hashlib.sha256()
 for w in range(5):digest.update((ROOT/f'game{w}.js').read_bytes())
 p=ROOT/'index.html';s=p.read_text();s,n=re.subn(r"(fetch\('game'\+w\+'\.js\?v=)[^']+(')",lambda m:m[1]+digest.hexdigest()[:12]+m[2],s)
 if n!=1:raise SystemExit('Expected exactly one world loader')
+# Shared manager UI assets have their own hashes, independent of world modules.
+for name in ('manager-mobile.css','manager-touch.js'):
+ if (ROOT/name).is_file():
+  s,num=re.subn(r'("'+re.escape(name)+r'\?v=)[^"]+(")',lambda m:m[1]+stamp(name)+m[2],s)
+  if num!=1:raise SystemExit(f'Expected one startup reference for {name}')
 p.write_text(s)
 print('Updated five world loaders and shared startup resources',digest.hexdigest()[:12])

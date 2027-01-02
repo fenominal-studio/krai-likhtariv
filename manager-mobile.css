@@ -1,0 +1,159 @@
+/* Small touch displays: the app may rotate independently of the physical viewport.
+   Keep the same landscape flow in portrait and make every management action reachable. */
+@media (pointer:coarse){
+ #app :is(#mgr,#progress,#tal,#craft,#aut){padding:calc(6px + var(--t,0px)) calc(10px + var(--r,0px)) calc(7px + var(--b,0px)) calc(10px + var(--l,0px));background:#122b2bf8;box-sizing:border-box;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b49763 #183930}
+ #app :is(#mgr,#progress,#tal,#craft,#aut) .hd{gap:6px;min-width:0;max-width:100%;flex-wrap:wrap}
+ #app :is(#mgr,#progress,#craft) .hd h2{font-size:24px!important;line-height:1.02}
+ #app :is(#mgr,#progress,#tal,#craft,#aut) button{min-height:44px;min-width:44px}
+ #app :is(#mgr,#progress,#tal,#craft) .hd .big{height:44px;padding:0 13px;font-size:15px}
+ #app :is(#mgr,#progress) .hd{position:sticky;top:0;z-index:1;background:#122b2b;border-radius:6px}
+ #app #mgr{max-height:none;height:100%;grid-template-columns:minmax(0,760px);justify-items:stretch;align-content:start;justify-content:center;gap:6px}
+ #app #mgr .mgrBody,#app #mgr .mgrIntro{width:100%}
+ #app #mgr .mgrIntro{padding:5px 8px}
+ #app #mgr .mgrBody{grid-template-columns:minmax(0,1fr) minmax(0,1.03fr);gap:8px}
+ #app #mgr .mgrOrders,#app #mgrStats,#app #mgr .mgrLinks{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #app #mgr .mgrOrders button{font-size:14px;white-space:normal}
+ #app #mgr .mgrOrders .big{padding:5px 4px;line-height:1.1}
+ #app #mgr button:not(.big){font-size:14px;padding:5px 6px}
+ #app #mgr .mgrLinks button{font-size:13px}
+ #app #mgrStats span{white-space:nowrap}
+ #app #mgrStats b{font-size:13px}
+ #app #mgrStats small{font-size:11px;line-height:1.15}
+ #app #mgrStats .ic{width:19px;height:19px}
+ #app #mgr h3{font-size:17px;margin:4px 0}
+ #app #mgrName{font-size:16px}
+ #app #mgrTactic button{font-size:13px!important}
+ #app #mgrTacticNote{min-height:0}
+ #app #mgr .mgrHint{display:none}
+ #app #progress{align-content:safe center;justify-content:center;grid-template-columns:minmax(0,660px);justify-items:stretch;gap:10px}
+ #app #progress .mgrHint{text-align:center;font-size:15px;line-height:1.25}
+ #app #progress .prog-grid{width:100%;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #app #progress .prog-grid section{min-width:0;padding:8px}
+ #app #progress .prog-grid h3{line-height:1.15}
+ #app #progress .prog-grid p{margin:7px 0;font-size:14px}
+ #app #progress .prog-grid button{font-size:14px;line-height:1.08;padding:5px 7px;height:auto}
+ #app #progAuto{justify-self:center;padding:8px 15px;background:#fff3dc13;border:1px solid #bea97250;border-radius:9px;margin:0;color:#fff1d7;font-weight:700}
+ /* Independent ability list and selected detail; reset shared .q card dimensions. */
+ #app #tal{grid-template-columns:minmax(0,860px);grid-template-rows:auto minmax(0,1fr);align-content:stretch;overflow:hidden}
+ #app #tal .hd{align-content:start}
+ #app #tb_{display:flex;flex:1 1 auto;min-width:0;gap:4px;flex-wrap:wrap;margin-right:auto}
+ #app #tb_ button{padding:8px 10px;font-size:16px;white-space:nowrap;line-height:1.1}
+ #app #tp{font-size:14px;white-space:nowrap}
+ #app #tw,#app #tz{padding:6px 10px;font-size:14px}
+ #app #tal .tw_{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:8px;min-height:0}
+ #app #tal #tv,#app #tal #ti_{min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b49763 #183930}
+ #app #tal #tv{align-content:start;padding:2px 3px 6px 2px}
+ #app #tal #ti_{padding:8px 10px;gap:4px;align-items:stretch;background:#fff8e8;scrollbar-color:#b59769 #e6d9b9}
+ #app #tal #ti_>*{flex:none}
+ #app #tal #ti_ .ic{width:37px;height:37px}
+ #app #tal #ti_ h3{font-size:20px}
+ #app #tal #ti_ p{width:auto;min-height:0;font-size:15px;line-height:1.15}
+ #app #tal #ti_ .q{font-size:14px;line-height:1.15}
+ #app #tal #ti_ .s4_{margin-top:0;gap:4px}
+ #app #tal #ti_ .s4_ button{min-width:0;padding:3px 0}
+ #app #tal #ti_ .s4_ .ic{width:34px;height:34px}
+ #app #tal #ti_ .big{min-height:44px;margin-top:2px;height:auto;padding:5px 7px;font-size:15px;line-height:1.12}
+ #app #tal .sg_{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start}
+ #app #tal .sg_ .sk_{height:auto;min-height:112px;padding:5px 2px;gap:3px}
+ #app #tal .sg_ .sk_ .ic{width:43px;height:43px}
+ #app #tal .sg_ .sk_ u{top:36px;font-size:11px;padding:0 4px}
+ #app #tal .sg_ .sk_ span{font-size:12px;line-height:1.1;min-height:28px;overflow-wrap:anywhere}
+ #app #tal .sg_ .new::after{font-size:10px;right:2px;top:2px;padding:0 4px}
+ #app #tal .tr_{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:5px}
+ #app #tal .tr_>b{grid-column:1/-1;font-size:15px;padding-left:3px}
+ #app #tal .tr_ .tn_ .ic{width:39px;height:39px}
+ #app #tal .tr_ .tn_ u{top:30px;left:calc(50% + 3px);font-size:10px}
+ #app #tal .tr_ .tn_ span{font-size:11px;overflow-wrap:anywhere}
+ #app #tal .tr_ .tn_::before{top:22px;left:calc(-50% + 21px);right:calc(50% + 21px)}
+ #app #tal .tr_ .tn_:nth-child(2)::before{display:none}
+ /* Material strip, tabs and close remain in view; scroll only the enchantments. */
+ #app #craft{grid-template-columns:minmax(0,860px);grid-template-rows:auto auto auto minmax(0,1fr);align-content:stretch;overflow:hidden;gap:6px}
+ #app #craft .hd{justify-content:space-between}
+ #app #craft #cs_{gap:3px;flex:1 1 auto;min-width:0}
+ #app #craft #cs_>*{font-size:13px;padding:4px;gap:2px}
+ #app #craft #cs_ .ic{width:20px;height:20px}
+ #app #craft #ci{font-size:14px;line-height:1.15;min-height:0}
+ #app #craft #ct_{gap:5px}
+ #app #craft #ct_ button{font-size:14px;padding:5px 11px;height:auto}
+ #app #craft #cg{min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b49763 #183930;padding:2px 3px 5px 2px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app #craft .cr{min-width:0;grid-template-columns:36px minmax(0,1fr) auto;gap:5px;padding:7px}
+ #app #craft .cr>.ic{width:35px;height:35px}
+ #app #craft .cr b{font-size:17px;line-height:1.1}
+ #app #craft .cr span{font-size:13px;line-height:1.12}
+ #app #craft .cr button{height:auto;padding:5px 8px;font-size:13px;line-height:1.12}
+ #app #craft .cr em{font-size:12px}
+ #app #craft .cr em .ic{width:18px;height:18px}
+ #app #aut.on{grid-template-columns:minmax(0,760px);grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;justify-content:center;justify-items:stretch;overflow:hidden;gap:5px}
+ #app #aut h2{text-align:center;font-size:26px}
+ #app #aut ul{width:100%;min-height:0;min-width:0;overflow:auto;align-content:start;touch-action:pan-y;grid-template-columns:repeat(2,minmax(0,1fr));padding:2px 4px;gap:4px 8px;scrollbar-width:thin;scrollbar-color:#b49763 #183930}
+ #app #aut li{min-width:0;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+ #app #aut li:nth-child(-n+2){grid-template-columns:minmax(0,1fr) auto}
+ #app #aut .sg{flex-wrap:wrap;justify-content:flex-end;gap:4px}
+ #app #aut .sg button{padding:5px 8px;font-size:14px}
+ #app #aut>div:last-child{justify-content:center}
+ #app #aut .big{height:44px;font-size:17px}
+}
+@media(pointer:coarse){
+ #app #progress{background:#122b2b}
+ #app #progress .prog-grid section{gap:4px}
+ #app #progress #progSwap.big{background:#3d7768;box-shadow:0 3px 0 #204b41;border:1px solid #82af90;font-size:13px}
+ #app #tal #ti_{padding:7px 10px;gap:3px}
+ #app #tal #ti_ h3{font-size:19px}
+ #app #tal #ti_ p{font-size:14px;line-height:1.14}
+ #app #tal #ti_ .q{font-size:13px;line-height:1.14}
+ /* Put the rank and study action next to the selected ability and cooldown.
+    Priorities remain immediately below, and the pane can scroll on tiny phones. */
+ #app #tal #ti_:has(#scrollStudy)>div:first-child{order:-5}
+ #app #tal #ti_:has(#scrollStudy)>p:nth-of-type(1){order:-4}
+ #app #tal #ti_:has(#scrollStudy)>p:nth-of-type(2){order:-3}
+ #app #tal #ti_:has(#scrollStudy)>p:last-of-type{order:-2}
+ #app #tal #ti_ #scrollStudy{order:-1;margin-bottom:4px}
+ #app #tal .sg_ .sk_ span{font-size:11.6px;letter-spacing:-.1px;text-wrap:balance}
+}
+@media(pointer:coarse) and (max-width:610px) and (orientation:landscape),
+       (pointer:coarse) and (max-width:340px) and (orientation:portrait){
+ #app #craft .hd h2{order:0}
+ #app #craft #cx{order:1;margin-left:auto}
+ #app #craft #cs_{order:2;flex-basis:100%}
+}
+@media(pointer:coarse){
+ #app #mgr{grid-template-rows:auto auto minmax(0,1fr);align-content:stretch;overflow:hidden}
+ #app #mgr .mgrBody{min-height:0;align-content:start;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b49763 #183930;padding-bottom:3px}
+ #app #progress #progSwap.big{max-width:100%;white-space:normal;text-wrap:balance}
+ #app #progSwap[hidden]{display:none!important}
+}
+@media(pointer:coarse) and (max-height:350px) and (orientation:landscape),
+       (pointer:coarse) and (max-width:350px) and (orientation:portrait){
+ #app #mgr{gap:4px}
+ #app #mgr .mgrIntro{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:2px 6px;padding:3px 7px}
+ #app #mgr .mgrIntro>*{margin:0;min-width:0}
+ #app #mgrName{font-size:14px;line-height:1.15}
+ #app #mgrTask,#app #mgrVitals{font-size:12px!important;line-height:1.15}
+ #app #mgrVitals{grid-column:1/-1}
+ #app #mgr h3{font-size:16px;line-height:1.15;margin:2px 0 3px}
+ #app #mgrStats button{padding:3px 4px!important;line-height:1.1}
+ #app #mgrStats small{font-size:10.5px;line-height:1.05}
+ #app #mgrStats b{line-height:1.05}
+ #app #mgr .mgrLinks{margin-top:3px}
+}
+@media(pointer:coarse) and (max-height:350px) and (orientation:landscape),
+       (pointer:coarse) and (max-width:350px) and (orientation:portrait){
+ #app #tal #ti_:has(#scrollStudy) .s4_{order:0;margin:0 0 2px}
+ #app #tal #ti_:has(#scrollStudy)>p:nth-of-type(3):not(:last-of-type){order:1}
+ #app #tal #ti_:has(#scrollStudy)>p:nth-of-type(4):not(:last-of-type){order:2}
+}
+@media(pointer:coarse) and (max-height:350px) and (orientation:landscape),
+       (pointer:coarse) and (max-width:350px) and (orientation:portrait){
+ #app #progress{gap:6px}
+ #app #progress .prog-grid section{padding:6px}
+ #app #progress .prog-grid p{margin:5px 0}
+ #app #progress:has(#progSwap:not([hidden])) .hd{grid-row:1;grid-column:1}
+ #app #progress:has(#progSwap:not([hidden])) .mgrHint{grid-row:2;grid-column:1}
+ #app #progress:has(#progSwap:not([hidden])) .prog-grid{grid-row:3;grid-column:1}
+ #app #progress:has(#progSwap:not([hidden])) #progAuto{grid-row:1;grid-column:1;align-self:center;justify-self:center;z-index:2;font-size:13px;padding:6px 10px}
+}
+/* The rotated portrait panes use the measured horizontal finger delta rather
+   than relying on inconsistent native scrolling inside rotated transforms. */
+@media(pointer:coarse){
+ #app.turn :is(#mgr .mgrBody,#progress,#tal #tv,#tal #ti_,#craft #cg,#aut ul){touch-action:none}
+}
