@@ -5219,7 +5219,8 @@ function finePush(a,k,p){let i=a.length;a.push(null);while(i){const j=(i-1)>>1;i
 function finePop(a){const k=a[0][0],q=a.pop();if(a.length){let i=0,j;while((j=(i<<1)+1)<a.length){if(j+1<a.length&&a[j+1][1]<a[j][1])j++;if(a[j][1]>=q[1])break;a[i]=a[j];i=j}a[i]=q}return k}
 let navLocalKey='';
 function path(gx,gz,dt,stop){const aim=Math.round(gx)+','+Math.round(gz),goalDist=hypot(P.x-gx,P.z-gz);
- if(goalDist<=32||navLocalKey===aim&&goalDist<=56)navLocalKey=aim;else{navLocalKey='';const w=way(gx,gz,dt);gx=w[0];gz=w[1]}
+ const slopeRoute=goalDist>9&&P.x>CX0&&gx>CX0&&abs(ground(gx,gz)-ground(P.x,P.z))>=7;
+ if(!slopeRoute&&(goalDist<=32||navLocalKey===aim&&goalDist<=56))navLocalKey=aim;else{navLocalKey='';const w=way(gx,gz,dt);gx=w[0];gz=w[1]}
  const dg=hypot(gx-P.x,gz-P.z);if(stop??dg<.5)return[0,0];
  const key=Math.round(gx)+','+Math.round(gz),moved=hypot(P.x-uS.x,P.z-uS.z)>.6;
  if(pKey!==key)navFine=null;if(pKey!==key||moved){uS.x=P.x;uS.z=P.z;uS.t=0}else uS.t+=dt;
@@ -5321,12 +5322,13 @@ const aW={k:'',m:new Map,d:1e9,t:0,n:0,back:0,bx:0,bz:0,alt:null,at:0};
 // вільне місце на відстані r0..r1 від точки, у тому ж просторі (земля чи печера)
 const aSpot=(x,z,r0,r1)=>{for(let i=0;i<40;i++){const a=R(6.3),r=R(r0,r1),X=x+cos(a)*r,Z=z+sin(a)*r;if(pArea17(X,Z)===pArea17(P.x,P.z)&&okAt(X,Z,.6))return[X,Z]}return null};
 // хід до мети з наглядом: 10 с без поступу, і пробуємо інакше
-function aGo(D,g,dt){const W=aW,k=D.t+'|'+(g[0]/6|0)+','+(g[1]/6|0)+(P.x<CX0);if(W.k!==k){W.k=k;W.m.clear();W.d=1e9;W.t=W.n=W.back=0;W.alt=W.noPath=null}
- // Wait on the exact blocked location, not an expensive re-search loop.
+function aGo(D,g,dt){const W=aW,k=D.t+'|'+(g[0]/6|0)+','+(g[1]/6|0)+(P.x<CX0);if(W.k!==k){W.k=k;W.m.clear();W.d=1e9;W.t=W.n=W.back=0;W.alt=W.noPath=null;W.retries=0}
+ // Wait briefly and invalidate the local and coarse-route caches before retrying.
+ // A manager should never need to steer around a reachable cliff by hand.
  // Moving manually, changing quest/target or opening terrain resumes automatically.
- if(W.noPath){const q=W.noPath;if(hypot(P.x-q.x,P.z-q.z)>1.25||hypot(g[0]-q.g[0],g[1]-q.g[1])>.8||q.epoch!==navEpoch){
-  W.noPath=null;W.m.clear();W.d=1e9;W.t=W.n=W.back=0;W.alt=null;pF=afield=navFine=null;aNav.t=0
- }else{aSay='шлях перекрито — обійди вручну';return[0,0]}}
+ if(W.noPath){const q=W.noPath,changed=hypot(P.x-q.x,P.z-q.z)>1.25||hypot(g[0]-q.g[0],g[1]-q.g[1])>.8||q.epoch!==navEpoch;if(changed||(time>=q.retryAt&&(W.retries||0)<3)){
+  W.retries=changed?0:(W.retries||0)+1;W.noPath=null;W.m.clear();W.d=1e9;W.t=W.n=W.back=0;W.alt=null;pF=afield=navFine=null;aNav.t=0;navLocalKey='';RTE.k='';RTE.L=RTE.q=null;RTE.t=0;
+ }else{aSay=(W.retries||0)<3?'перебудовую безпечний маршрут':'шлях перекрито — обійди вручну';return[0,0]}}
  if(W.back>0){W.back-=dt;return navClear(P.x,P.z,P.x+W.bx*.65,P.z+W.bz*.65,.31)?[W.bx,W.bz]:[0,0]}
  if(W.alt&&((W.at-=dt)<0||hypot(W.alt[0]-P.x,W.alt[1]-P.z)<1.5)){W.alt=null;if(W.n>2){W.n=0;W.m.clear();W.d=1e9}}
  const t=W.alt||g,m=path(t[0],t[1],dt);if(W.alt){if(W.n>2)aSay='шукаю інший шлях';return m}
@@ -5341,8 +5343,8 @@ function aGo(D,g,dt){const W=aW,k=D.t+'|'+(g[0]/6|0)+','+(g[1]/6|0)+(P.x<CX0);if
  // A genuinely exhausted local search must not keep the hero silently stalled.
  // Optional loot has its own timeout; the required quest remains tracked.
  if(localMiss&&navFine.done&&navFine.refined){
-  W.noPath={x:P.x,z:P.z,g:[...g],epoch:navEpoch};W.alt=null;aSay='шлях перекрито — обійди вручну';
-  toast('До цілі «'+(Q[D.id]?.s[S.q[D.id]?.s]?.t||D.t)+'» безпечний шлях не знайдено. Зруш героя вручну або зміни завдання — авто продовжить.','map');return[0,0]
+  W.noPath={x:P.x,z:P.z,g:[...g],epoch:navEpoch,retryAt:time+3};W.alt=null;
+  if((W.retries||0)<3)aSay='перебудовую безпечний маршрут';else{aSay='шлях перекрито — обійди вручну';toast('До цілі «'+(Q[D.id]?.s[S.q[D.id]?.s]?.t||D.t)+'» безпечний шлях не знайдено після трьох спроб. Зміни завдання, щоб герой продовжив.','map')}return[0,0]
  }
  navFix(P.x-8,P.z-8,P.x+8,P.z+8);pF=afield=null;aNav.t=0;uS.t=0;aStuck=0;
  if(W.n===2){const l=hypot(aNav.x-P.x,aNav.z-P.z)||1,s=R()<.5?1:-1,x=(aNav.x-P.x)/l,z=(aNav.z-P.z)/l;W.bx=-x*.6-z*.8*s;W.bz=-z*.6+x*.8*s;W.back=1.1;W.alt=aSpot(g[0],g[1],1.5,3.5);W.at=7}
@@ -5394,7 +5396,7 @@ function auto(dt,free){if(WL.ar&&WL.arena.ph!=='fight'){aSay=WL.arena.ph==='wait
 // автоматичні розмови й дари: сторінку видно стільки, скільки треба, щоб прочитати
 let aTalk=0,aTalkK='';function autoTalk(dt){if(!autoOn)return;if($('boon').classList.contains('on')){if(A_.gift&&(aTalk+=dt)>6){aTalk=0;const L=[...document.querySelectorAll('#boon .card')];(L[L.findIndex(b=>b.dataset.own==='1')]||L[0])?.click()}return}
  if(!A_.talk)return;if(CIN){aTalk=0;return}if(!DT){aTalk=0;return}const k=$('tt').textContent;if(k!==aTalkK){aTalkK=k;aTalk=0}aTalk+=dt;if(aTalk<1.4+k.length/24)return;const o=DT.opts();if(!o){aTalk=0;DT.next()}else if(DT.go!==undefined){aTalk=0;document.querySelectorAll('#to .opt')[DT.go]?.click()}}
-const setAuto=v=>{autoOn=v;if(v)aW.noPath=null;afield=pF=null;aLoot=null;aLootT=0;aBad.clear();aResourceAfter=0;aDrop=null;aDropTried=new WeakSet;aRest=0;$('ba').setAttribute('aria-pressed',v);if(!v)aSay=''};
+const setAuto=v=>{autoOn=v;if(v){aW.noPath=null;aW.retries=0;navLocalKey='';RTE.k='';RTE.L=RTE.q=null;}afield=pF=null;aLoot=null;aLootT=0;aBad.clear();aResourceAfter=0;aDrop=null;aDropTried=new WeakSet;aRest=0;$('ba').setAttribute('aria-pressed',v);if(!v)aSay=''};
 function autoUI(){const seg=(k,L)=>L.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(A_[k])===String(v)}">${t}</button>`).join('');$('au_').innerHTML=`<li><b>Що робить<small class="auto-mode-note" style="display:block;font-size:12px;line-height:1.15;font-weight:400;color:#ffe2a6">${({quest:"Веде за ціллю; здобич поблизу.",hunt:"Шукає звірів і ворогів.",well:"Проходить ключі.",fight:"Лише б’ється; не йде за здобиччю."})[A_.mode]||""}</small></b><div class="sg">${seg('mode',[['quest','Завдання'],['hunt','Полювання'],...(P.lv>=10||S.ab.m?[['well','Ключі']]:[]),['fight','Лише бій']])}</div></li><li><b>Пити зілля</b><div class="sg">${seg('pot',[[.3,'менше 30%'],[.45,'менше 45%'],[.65,'менше 65%']])}</div></li>`+[['side','Брати побічні доручення'],['loot','Руда, трави, здобич і скрині'],['talk','Гортати розмови'],['gift','Обирати дари й таланти'],['craft','Майструвати речі'],['gear','Вдягати кращі речі'],...(cls==='hunter'?[['healpet','Лікувати й кликати супутника']]:[])].map(([k,t])=>`<li><b>${t}${k==="loot"?'<small class="auto-mode-note" style="display:block;font-size:12px;line-height:1.15;font-weight:400;color:#ffe2a6">Поблизу; потрібне для квесту збирає завжди.</small>':""}</b><div class="sg">${seg(k,[[1,'так'],[0,'ні']])}</div></li>`).join('');$('au_').querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;A_[b.dataset.k]=isNaN(v)?v:+v;saved.auto=A_;started?save():SAVE.persist(saved);pF=null;autoUI()})}
 const mgrModes=[['balanced','Зважено','Звичайний баланс між атакою й захистом.'],['guard','Обережно','Раніше лікування, більше уваги небезпечним зонам.'],['assault','Наступ','Агресивніше ведення бою, менше ранніх зіль.']];
 function managerUI(){
