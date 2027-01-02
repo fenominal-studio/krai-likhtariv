@@ -33,7 +33,7 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
   const [target,tip]=current();body.replaceChildren();row('Зараз:',target+'. '+tip);
   row('Маршрут:', 'У журналі «Відстежувати» змінює ціль. «Герой» відкриває накази, «Авто» ставить героя на паузу або відновлює виконання.');
   if(S.q.c1?.s>=2||WLD||P.lv>1)row('Бій:','Герой б’ється сам, навіть з босами. У панелі «Герой» обери тактику, характеристики і здібності.');
-  if((S.bag?.length||0)>0||Object.values(S.eq||{}).some(Boolean)||P.lv>1)row('Нова річ:', 'Портрет героя → предмет у сумці. ▲/▼ показують зміну загальної сили; під «Зараз» є властивості вдягненої речі. Натисни «Надягти» або «Вдягти краще».');
+  if(P.lv>1)row('Розвиток:', 'Портрет героя → сувої та зачарування. Вибери здібність або отримай очко талантів.');
   if(P.lv>1)row('Таланти:', '«Герой» → «Таланти» або характеристики. Кожне очко — твоє рішення; самі здібності герой застосує в бою.');
   if(cls()==='hunter'&&$('hunter-bond')&&(S.q.c1?.s>=2||WLD||P.lv>1))row('Супутник:', 'Біля його здоров’я натисни «⇄ Ведмідь» поза боєм, щоб він відвертав увагу ворогів. «Лікувати» відновлює здоров’я активного звіра за 18 зосередження.');
   if(isDungeon()&&(P.lv>1||/Підземелля/.test(target)||S.storyDungeonTrip))row('Підземелля:', '«Підземелля» → «Сюжет». В описі закритого підземелля побачиш умову; коли історія його відкриє, входь просто звідси.');
@@ -45,10 +45,10 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
  const help=()=>{if(WL.on){$('jg-settings').after(details);details.open=true;render();return}dlg('set',0);LND.journal();embed();details.open=true;render();details.scrollIntoView({block:'nearest'});summary.focus()};
  const oldOpt=$('jg-settings');oldOpt?.remove();const opt=button('Як грати',help);opt.id='jg-settings';$('bab').before(opt);
  // Human-readable destinations retain the native listeners, icons and state badges.
- const menuNames={bm:'Меню',bi:'Спорядження',bv:'Таланти',bk:'Майстерня',bj:'Герой',blt:'Нагороди',bz:'Камера',bs:'Звук',bf:'Екран',bq:'Налаштування'};
+ const menuNames={bm:'Меню',bi:'Сувої та зачарування',bv:'Таланти',bk:'Зачарування',bj:'Герой',blt:'Нагороди',bz:'Камера',bs:'Звук',bf:'Екран',bq:'Налаштування'};
  for(const [id,name] of Object.entries(menuNames)){const b=$(id);if(!b)continue;let label=b.querySelector('.jg-menu-label');if(!label){label=el('span','jg-menu-label',name);b.append(label)}else label.textContent=name}
  $('bj').setAttribute('aria-label','Герой та статистика');
- $('fc').setAttribute('aria-label','Відкрити спорядження');$('fc').setAttribute('role','button');$('fc').tabIndex=0;
+ $('fc').setAttribute('aria-label','Відкрити сувої та зачарування');$('fc').setAttribute('role','button');$('fc').tabIndex=0;
  $('fc').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();$('fc').click()}},{signal});
  document.addEventListener('pointerdown',e=>{if($('menu').classList.contains('open')&&!$('menu').contains(e.target)){ $('menu').classList.remove('open');$('bm').setAttribute('aria-expanded','false') }},{capture:true,signal});
  for(const id of ['bi','bv','bk','bj','blt','bq','mws','mwq']) $(id)?.addEventListener('click',()=>{ $('menu').classList.remove('open');$('bm').setAttribute('aria-expanded','false') },{signal});
@@ -76,7 +76,7 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
  };
  signal.addEventListener('abort',()=>focus(''),{once:true});
  // Existing one-shot hints retain their saved completion; no second tutorial wheel.
- for(const h of HNS){if(h.k==='bag')h.t='Нова річ: портрет → предмет → «Надягти». ▲/▼ показують зміну сили.';if(h.k==='tal')h.t='Є очко: меню → «Таланти» → обери вузол → «Вивчити».'}
+ for(const h of HNS){if(h.k==='bag')h.t='Нагорода розвитку: відкрий портрет героя, обери сувій.';if(h.k==='tal')h.t='Є очко: меню → «Таланти» → обери вузол → «Вивчити».'}
  const seenHero=(saved.roster?[saved.per?.[saved.last]]:Object.values(saved.per||{})).some(h=>(h?.w||0)>0||h?.S?.q?.c1?.d||h?.lv>4);
  if(seenHero&&!('jgSeen' in saved.hn))saved.hn.jgSeen=1;
  const contextual=(k,t,e,w)=>HNS.push({k,t,e,w:()=>!saved.hn.jgSeen&&w(),d:()=>(hintKey()===k&&hintAge()>8)||document.activeElement===e()});
@@ -124,13 +124,13 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
    card.title=dungeon?'Відкрити потрібне сюжетне підземелля':'Відкрити завдання та маршрут';
    // One contextual follow-up; the real inventory/skill screen does the work.
    let lesson=$('jg-lesson');
-   const gift=WLD===0&&!skip&&S.seen?.jgChapterGift&&S.bag?.find(o=>o.i===S.seen.jgChapterGift-1);
+   const gift=WLD===0&&!skip&&S.seen?.jgChapterScroll&&(S.scrollProgress?.ability||S.scrollProgress?.talent);
    const learn=!skip&&!first&&WLD===0&&P.lv>1&&P.lv<=4&&$('bv').classList.contains('dot');
    const prize=!skip&&!first&&WLD===0&&P.lv<=4&&$('blt').classList.contains('dot');
    if(!P.cb&&!P.dead&&(gift||learn||prize)&&!dungeon){
     if(!lesson){lesson=button('',()=>{});lesson.id='jg-lesson';lesson.className='jg-lesson';$('ql_').append(lesson)}
-    lesson.textContent=gift?'Нагорода Мелли · приміряти':learn?'Новий рівень · розвиток героя':'Досягнення · забрати нагороду';
-    lesson.onclick=()=>{if(gift){$('fc').click();const i=$('eqb').querySelector('[data-i="'+gift.i+'"]');if(i)i.click()}else if(learn)$('bt').click();else $('blt').click()};
+    lesson.textContent=gift?'Нагорода Мелли · розвинути героя':learn?'Новий рівень · розвиток героя':'Досягнення · забрати нагороду';
+    lesson.onclick=()=>{if(gift){$('fc').click()}else if(learn)$('bt').click();else $('blt').click()};
     if(gift)focusId='fc';else focusId=learn?'bt':$('menu').classList.contains('open')?'blt':'bm';
    }else lesson?.remove();
    focus(focusId);
@@ -139,8 +139,6 @@ window.makeJourneyGuide = function ({$, app, S, P, saved, touch, WLD, cls, track
  const focusHint=()=>{hint.tabIndex=hint.classList.contains('on')?0:-1};const watch=new MutationObserver(focusHint);watch.observe(hint,{attributes:true,attributeFilter:['class']});signal.addEventListener('abort',()=>watch.disconnect(),{once:true});hint.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.stopPropagation();e.preventDefault();hint.click()}};
  const trackWatch=new MutationObserver(()=>{if(WL.on||!$('ql_').querySelector('.tq.on')){focus('');app.classList.remove('jg-intro','jg-precombat')}const ls=$('jg-lesson');if(ls&&ls.nextElementSibling)$('ql_').append(ls)});trackWatch.observe($('ql_'),{childList:true});signal.addEventListener('abort',()=>trackWatch.disconnect(),{once:true});
  const inline=k=>!saved.hn.skipGuide&&((WLD===0&&track()==='c1'&&!S.q.c1?.d&&['move','goal','act'].includes(k))||(['bag','tal','prizeGuide'].includes(k)&&!!$('jg-lesson'))||(k==='bag'&&$('lc').classList.contains('on')));
- const reward=(id,grant)=>{if(WLD!==0||id!=='c1'||saved.hn.skipGuide)return grant(id);
-  const before=new Set(S.bag.map(it=>it.i));grant(id);const got=S.bag.find(it=>!before.has(it.i));if(got)S.seen.jgChapterGift=1+got.i;
- };
+ const reward=(id,grant)=>{grant(id);if(WLD===0&&id==='c1'&&!saved.hn.skipGuide)S.seen.jgChapterScroll=1;};
  return {decorate,inline,reward,skip:()=>!!saved.hn.skipGuide};
 };
